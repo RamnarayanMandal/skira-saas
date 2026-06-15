@@ -1,0 +1,1714 @@
+{
+  "info": {
+    "name": "Skira API Collection",
+    "description": "Comprehensive API collection for Skira Backend - Enterprise-grade SaaS platform with authentication, organization management, notifications, workflows, and analytics",
+    "version": "1.0.0",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api",
+      "type": "string"
+    },
+    {
+      "key": "authToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "organizationId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "apiKeyId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{authToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "🏠 Root Endpoints",
+      "item": [
+        {
+          "name": "API Root",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": ["{{baseUrl}}"],
+              "path": [""]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🔐 Authentication",
+      "item": [
+        {
+          "name": "Generate OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    if (response.data && response.data.userId) {",
+                  "        pm.collectionVariables.set('userId', response.data.userId);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mobileNumber\": \"+1234567890\",\n  \"fullName\": \"John Doe\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/otp/generate",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "otp", "generate"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verify OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    if (response.data && response.data.token) {",
+                  "        pm.collectionVariables.set('authToken', response.data.token);",
+                  "    }",
+                  "    if (response.data && response.data.user && response.data.user.id) {",
+                  "        pm.collectionVariables.set('userId', response.data.user.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mobileNumber\": \"+1234567890\",\n  \"otpCode\": \"123456\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/otp/verify",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "otp", "verify"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Auth Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "health"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Auth Stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/stats",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "stats"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🔐 Enhanced Authentication",
+      "item": [
+        {
+          "name": "Get User Sessions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth-enhanced/sessions",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth-enhanced", "sessions"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Specific Session",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth-enhanced/sessions/:sessionId",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth-enhanced", "sessions", ":sessionId"],
+              "variable": [
+                {
+                  "key": "sessionId",
+                  "value": "session_id_here"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Revoke All Sessions",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth-enhanced/sessions/revoke-all",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth-enhanced", "sessions", "revoke-all"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Trusted Devices",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth-enhanced/devices",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth-enhanced", "devices"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Trust Device",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth-enhanced/devices/:deviceId/trust",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth-enhanced", "devices", ":deviceId", "trust"],
+              "variable": [
+                {
+                  "key": "deviceId",
+                  "value": "device_id_here"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Remove Device",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth-enhanced/devices/:deviceId",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth-enhanced", "devices", ":deviceId"],
+              "variable": [
+                {
+                  "key": "deviceId",
+                  "value": "device_id_here"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Security Check",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth-enhanced/security/check",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth-enhanced", "security", "check"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Security Stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth-enhanced/security/stats",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth-enhanced", "security", "stats"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "👤 User Management",
+      "item": [
+        {
+          "name": "Get User Profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "me"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update User Profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"John Updated\",\n  \"email\": \"john.updated@example.com\",\n  \"preferences\": {\n    \"theme\": \"dark\",\n    \"notifications\": true\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "me"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "User Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "health"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get User Stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/stats",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "stats"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🏢 Organization Management",
+      "item": [
+        {
+          "name": "Create Organization",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    if (response.data && response.data.id) {",
+                  "        pm.collectionVariables.set('organizationId', response.data.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Organization\",\n  \"domain\": \"testorg.com\",\n  \"settings\": {\n    \"allowPublicRegistration\": false,\n    \"maxUsers\": 100\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/organizations",
+              "host": ["{{baseUrl}}"],
+              "path": ["organizations"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Organizations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/organizations",
+              "host": ["{{baseUrl}}"],
+              "path": ["organizations"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Organization Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/organizations/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["organizations", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{organizationId}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Organization",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Organization\",\n  \"settings\": {\n    \"allowPublicRegistration\": true,\n    \"maxUsers\": 200\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/organizations/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["organizations", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{organizationId}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Organization Members",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/organizations/:id/members",
+              "host": ["{{baseUrl}}"],
+              "path": ["organizations", ":id", "members"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{organizationId}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Organization Settings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/organizations/:id/settings",
+              "host": ["{{baseUrl}}"],
+              "path": ["organizations", ":id", "settings"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{organizationId}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Invite Member",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"newmember@example.com\",\n  \"role\": \"member\",\n  \"permissions\": [\"read\", \"write\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/organizations/:id/invite",
+              "host": ["{{baseUrl}}"],
+              "path": ["organizations", ":id", "invite"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{organizationId}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Organization Invitations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/organizations/:id/invitations",
+              "host": ["{{baseUrl}}"],
+              "path": ["organizations", ":id", "invitations"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{organizationId}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Accept Invitation",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/organizations/:id/accept-invitation",
+              "host": ["{{baseUrl}}"],
+              "path": ["organizations", ":id", "accept-invitation"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{organizationId}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🔑 API Key Management",
+      "item": [
+        {
+          "name": "Create API Key",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    if (response.data && response.data.id) {",
+                  "        pm.collectionVariables.set('apiKeyId', response.data.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test API Key\",\n  \"permissions\": [\"read\", \"write\"],\n  \"expiresAt\": \"2024-12-31T23:59:59Z\",\n  \"rateLimits\": {\n    \"requestsPerMinute\": 100\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api-keys",
+              "host": ["{{baseUrl}}"],
+              "path": ["api-keys"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List API Keys",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api-keys?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api-keys"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get API Key Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api-keys/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["api-keys", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{apiKeyId}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update API Key",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated API Key\",\n  \"permissions\": [\"read\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api-keys/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["api-keys", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{apiKeyId}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Regenerate API Key",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api-keys/:id/regenerate",
+              "host": ["{{baseUrl}}"],
+              "path": ["api-keys", ":id", "regenerate"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{apiKeyId}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Revoke API Key",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api-keys/:id/revoke",
+              "host": ["{{baseUrl}}"],
+              "path": ["api-keys", ":id", "revoke"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{apiKeyId}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Suspend API Key",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api-keys/:id/suspend",
+              "host": ["{{baseUrl}}"],
+              "path": ["api-keys", ":id", "suspend"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{apiKeyId}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Activate API Key",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api-keys/:id/activate",
+              "host": ["{{baseUrl}}"],
+              "path": ["api-keys", ":id", "activate"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{apiKeyId}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get API Key Usage",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api-keys/:id/usage",
+              "host": ["{{baseUrl}}"],
+              "path": ["api-keys", ":id", "usage"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{apiKeyId}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Bulk Revoke API Keys",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"keyIds\": [\"key1\", \"key2\", \"key3\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api-keys/bulk/revoke",
+              "host": ["{{baseUrl}}"],
+              "path": ["api-keys", "bulk", "revoke"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Bulk Update API Keys",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"keyIds\": [\"key1\", \"key2\"],\n  \"updates\": {\n    \"permissions\": [\"read\"]\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api-keys/bulk/update",
+              "host": ["{{baseUrl}}"],
+              "path": ["api-keys", "bulk", "update"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🔔 Notifications",
+      "item": [
+        {
+          "name": "Notification Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications", "health"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Notification Template",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Welcome Email\",\n  \"type\": \"email\",\n  \"subject\": \"Welcome to Skira!\",\n  \"content\": \"Welcome {{userName}} to our platform!\",\n  \"variables\": [\"userName\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/notifications/templates",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications", "templates"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Notification Templates",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/templates",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications", "templates"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Send Notification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateId\": \"template_id_here\",\n  \"recipients\": [\"user@example.com\"],\n  \"variables\": {\n    \"userName\": \"John Doe\"\n  },\n  \"priority\": \"normal\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/notifications/send",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications", "send"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Notification History",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/history?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications", "history"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Delivery Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/:id/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications", ":id", "status"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "notification_id_here"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Notification Analytics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/analytics",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications", "analytics"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get User Preferences",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/preferences",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications", "preferences"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update User Preferences",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emailNotifications\": true,\n  \"smsNotifications\": false,\n  \"pushNotifications\": true,\n  \"frequency\": \"immediate\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/notifications/preferences",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications", "preferences"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "📱 SMS Templates",
+      "item": [
+        {
+          "name": "Send Template Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateId\": \"template_id_here\",\n  \"mobileNumber\": \"+1234567890\",\n  \"variables\": {\n    \"name\": \"John\",\n    \"code\": \"ABC123\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sms-templates/send",
+              "host": ["{{baseUrl}}"],
+              "path": ["sms-templates", "send"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Send OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mobileNumber\": \"+1234567890\",\n  \"purpose\": \"login\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sms-templates/send-otp",
+              "host": ["{{baseUrl}}"],
+              "path": ["sms-templates", "send-otp"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List SMS Templates",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sms-templates",
+              "host": ["{{baseUrl}}"],
+              "path": ["sms-templates"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create SMS Template",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Welcome SMS\",\n  \"content\": \"Welcome {{name}} to Skira! Your verification code is {{code}}.\",\n  \"variables\": [\"name\", \"code\"],\n  \"category\": \"verification\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sms-templates",
+              "host": ["{{baseUrl}}"],
+              "path": ["sms-templates"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update SMS Template",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Welcome SMS\",\n  \"content\": \"Hi {{name}}! Welcome to Skira platform.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sms-templates/:templateId",
+              "host": ["{{baseUrl}}"],
+              "path": ["sms-templates", ":templateId"],
+              "variable": [
+                {
+                  "key": "templateId",
+                  "value": "template_id_here"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete SMS Template",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sms-templates/:templateId",
+              "host": ["{{baseUrl}}"],
+              "path": ["sms-templates", ":templateId"],
+              "variable": [
+                {
+                  "key": "templateId",
+                  "value": "template_id_here"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Template Stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sms-templates/:templateId/stats",
+              "host": ["{{baseUrl}}"],
+              "path": ["sms-templates", ":templateId", "stats"],
+              "variable": [
+                {
+                  "key": "templateId",
+                  "value": "template_id_here"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🛡️ Security",
+      "item": [
+        {
+          "name": "Security Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/security/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["security", "health"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Security Events",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/security/events?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["security", "events"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Security Analytics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/security/analytics",
+              "host": ["{{baseUrl}}"],
+              "path": ["security", "analytics"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Blocked IPs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/security/blocked-ips",
+              "host": ["{{baseUrl}}"],
+              "path": ["security", "blocked-ips"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Block IP Address",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ipAddress\": \"192.168.1.100\",\n  \"reason\": \"Suspicious activity detected\",\n  \"expiresAt\": \"2024-12-31T23:59:59Z\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/security/block-ip",
+              "host": ["{{baseUrl}}"],
+              "path": ["security", "block-ip"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Unblock IP Address",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ipAddress\": \"192.168.1.100\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/security/unblock-ip",
+              "host": ["{{baseUrl}}"],
+              "path": ["security", "unblock-ip"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🔗 Webhooks",
+      "item": [
+        {
+          "name": "Get Webhooks",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/webhooks",
+              "host": ["{{baseUrl}}"],
+              "path": ["webhooks"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Webhook",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://example.com/webhook\",\n  \"events\": [\"user.created\", \"user.updated\"],\n  \"secret\": \"webhook_secret_key\",\n  \"active\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/webhooks",
+              "host": ["{{baseUrl}}"],
+              "path": ["webhooks"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Webhook",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://updated.example.com/webhook\",\n  \"events\": [\"user.created\"],\n  \"active\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/webhooks/:webhookId",
+              "host": ["{{baseUrl}}"],
+              "path": ["webhooks", ":webhookId"],
+              "variable": [
+                {
+                  "key": "webhookId",
+                  "value": "webhook_id_here"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Webhook",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/webhooks/:webhookId",
+              "host": ["{{baseUrl}}"],
+              "path": ["webhooks", ":webhookId"],
+              "variable": [
+                {
+                  "key": "webhookId",
+                  "value": "webhook_id_here"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Test Webhook",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/webhooks/:webhookId/test",
+              "host": ["{{baseUrl}}"],
+              "path": ["webhooks", ":webhookId", "test"],
+              "variable": [
+                {
+                  "key": "webhookId",
+                  "value": "webhook_id_here"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Webhook Deliveries",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/webhooks/:webhookId/deliveries",
+              "host": ["{{baseUrl}}"],
+              "path": ["webhooks", ":webhookId", "deliveries"],
+              "variable": [
+                {
+                  "key": "webhookId",
+                  "value": "webhook_id_here"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "📊 Analytics",
+      "item": [
+        {
+          "name": "Get Usage Analytics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/analytics/usage?startDate=2024-01-01&endDate=2024-12-31",
+              "host": ["{{baseUrl}}"],
+              "path": ["analytics", "usage"],
+              "query": [
+                {
+                  "key": "startDate",
+                  "value": "2024-01-01"
+                },
+                {
+                  "key": "endDate",
+                  "value": "2024-12-31"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Realtime Metrics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/analytics/realtime",
+              "host": ["{{baseUrl}}"],
+              "path": ["analytics", "realtime"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Organization Usage",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/analytics/organization",
+              "host": ["{{baseUrl}}"],
+              "path": ["analytics", "organization"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "⚡ Workflows",
+      "item": [
+        {
+          "name": "Get Workflows",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/workflows",
+              "host": ["{{baseUrl}}"],
+              "path": ["workflows"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Workflow",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"User Onboarding\",\n  \"description\": \"Automated user onboarding workflow\",\n  \"steps\": [\n    {\n      \"type\": \"send_email\",\n      \"config\": {\n        \"template\": \"welcome_email\"\n      }\n    },\n    {\n      \"type\": \"create_profile\",\n      \"config\": {\n        \"defaultRole\": \"user\"\n      }\n    }\n  ],\n  \"triggers\": [\"user.created\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/workflows",
+              "host": ["{{baseUrl}}"],
+              "path": ["workflows"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Workflow",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated User Onboarding\",\n  \"description\": \"Enhanced automated user onboarding workflow\",\n  \"active\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/workflows/:workflowId",
+              "host": ["{{baseUrl}}"],
+              "path": ["workflows", ":workflowId"],
+              "variable": [
+                {
+                  "key": "workflowId",
+                  "value": "workflow_id_here"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Workflow",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/workflows/:workflowId",
+              "host": ["{{baseUrl}}"],
+              "path": ["workflows", ":workflowId"],
+              "variable": [
+                {
+                  "key": "workflowId",
+                  "value": "workflow_id_here"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Execute Workflow",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"inputData\": {\n    \"userId\": \"user_123\",\n    \"email\": \"user@example.com\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/workflows/:workflowId/execute",
+              "host": ["{{baseUrl}}"],
+              "path": ["workflows", ":workflowId", "execute"],
+              "variable": [
+                {
+                  "key": "workflowId",
+                  "value": "workflow_id_here"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Workflow Executions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/workflows/:workflowId/executions",
+              "host": ["{{baseUrl}}"],
+              "path": ["workflows", ":workflowId", "executions"],
+              "variable": [
+                {
+                  "key": "workflowId",
+                  "value": "workflow_id_here"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Workflow Stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/workflows/:workflowId/stats",
+              "host": ["{{baseUrl}}"],
+              "path": ["workflows", ":workflowId", "stats"],
+              "variable": [
+                {
+                  "key": "workflowId",
+                  "value": "workflow_id_here"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🚀 Onboarding",
+      "item": [
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"newuser@example.com\",\n  \"fullName\": \"New User\",\n  \"organizationName\": \"New Organization\",\n  \"role\": \"admin\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/onboarding/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["onboarding", "register"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Onboarding Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/onboarding/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["onboarding", "status"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup OAuth",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"provider\": \"google\",\n  \"clientId\": \"your_google_client_id\",\n  \"clientSecret\": \"your_google_client_secret\",\n  \"redirectUrl\": \"https://yourapp.com/auth/callback\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/onboarding/setup-oauth",
+              "host": ["{{baseUrl}}"],
+              "path": ["onboarding", "setup-oauth"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Integration Guide",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/onboarding/integration-guide",
+              "host": ["{{baseUrl}}"],
+              "path": ["onboarding", "integration-guide"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Sample Project",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"projectType\": \"basic\",\n  \"includeExampleData\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/onboarding/create-sample-project",
+              "host": ["{{baseUrl}}"],
+              "path": ["onboarding", "create-sample-project"]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Set common headers for all requests",
+          "pm.request.headers.add({",
+          "    key: 'Accept',",
+          "    value: 'application/json'",
+          "});",
+          "",
+          "// Log the request for debugging",
+          "console.log('Making request to:', pm.request.url.toString());"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Log response status and time",
+          "console.log('Response status:', pm.response.status);",
+          "console.log('Response time:', pm.response.responseTime + 'ms');",
+          "",
+          "// Check if response is successful",
+          "if (pm.response.code >= 200 && pm.response.code < 300) {",
+          "    console.log('✅ Request successful');",
+          "} else {",
+          "    console.log('❌ Request failed with status:', pm.response.status);",
+          "}"
+        ]
+      }
+    }
+  ]
+}

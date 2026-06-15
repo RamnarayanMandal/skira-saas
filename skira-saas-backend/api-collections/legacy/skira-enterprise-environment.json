@@ -1,0 +1,79 @@
+{
+  "id": "skira-enterprise-env",
+  "name": "Skira Enterprise Environment",
+  "values": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "description": "Base URL for the Skira Enterprise API",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "description": "JWT access token for authentication",
+      "type": "secret",
+      "enabled": true
+    },
+    {
+      "key": "refreshToken", 
+      "value": "",
+      "description": "JWT refresh token for token renewal",
+      "type": "secret",
+      "enabled": true
+    },
+    {
+      "key": "organizationId",
+      "value": "",
+      "description": "Current organization ID",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "description": "Current user ID",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "mobileNumber",
+      "value": "+1234567890",
+      "description": "Test mobile number for OTP",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "apiKeyId",
+      "value": "",
+      "description": "Created API key ID",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "razorpayKeyId",
+      "value": "rzp_test_1234567890",
+      "description": "Razorpay Key ID for testing",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "razorpayKeySecret",
+      "value": "",
+      "description": "Razorpay Key Secret",
+      "type": "secret",
+      "enabled": true
+    },
+    {
+      "key": "webhookSecret",
+      "value": "",
+      "description": "Webhook signature secret",
+      "type": "secret",
+      "enabled": true
+    }
+  ],
+  "_postman_variable_scope": "environment",
+  "_postman_exported_at": "2025-01-27T00:00:00.000Z",
+  "_postman_exported_using": "Postman/10.0.0"
+}

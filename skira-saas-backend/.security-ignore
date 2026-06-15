@@ -1,0 +1,24 @@
+# Security Scanner Ignore Patterns
+# These are false positives that should be ignored
+
+# OAuth Configuration Templates (not actual secrets)
+src/config/oauth.config.ts:248-274
+
+# API Documentation Examples (not actual secrets)
+src/domains/auth/routes/auth.routes.ts:56,125,130,791
+
+# Payment Service Authorization Headers (dynamic tokens, not hardcoded)
+src/domains/payment/services/frontend-payment.service.ts:59,167,204,229,252
+
+# API Key Validation Patterns (regex patterns, not secrets)
+src/domains/user/schemas/api-key.schema.ts:224
+
+# Development Environment Files (template values)
+config/environments/development.env
+config/environments/staging.env
+config/environments/production.env
+
+# CLI and Test Files (console.log is appropriate here)
+src/config/config-cli.ts
+src/domains/subscription/test-*.ts
+src/domains/auth/services/oauth/oauth/OAuthService.ts:368,452

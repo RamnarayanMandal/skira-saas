@@ -1,0 +1,128 @@
+{
+  "collections": {
+    "current": {
+      "name": "Skira Enterprise Complete v3.0",
+      "file": "postman/skira-enterprise-complete-v3.json",
+      "description": "Complete enterprise API with all 63 endpoints including workflow automation, API key management, webhooks, analytics, organizations, onboarding, SMS templates, and subscriptions",
+      "version": "3.0.0",
+      "endpoints": 63,
+      "status": "active",
+      "lastUpdated": "2025-08-14"
+    },
+    "environments": {
+      "development": {
+        "file": "environments/development.json",
+        "baseUrl": "http://localhost:3000/api/v1",
+        "description": "Local development environment"
+      },
+      "production": {
+        "file": "environments/production.json", 
+        "baseUrl": "https://api.skira.com/v1",
+        "description": "Production environment"
+      }
+    },
+    "legacy": {
+      "basic-v2": {
+        "name": "Skira Enterprise Basic v2.0",
+        "file": "postman/skira-enterprise-basic-v2.json",
+        "description": "Basic API collection with 5 main sections",
+        "version": "2.0.0",
+        "endpoints": 15,
+        "status": "deprecated"
+      },
+      "comprehensive-v1": {
+        "name": "Skira API Comprehensive v1.0", 
+        "file": "postman/skira-api-comprehensive-v1.json",
+        "description": "Initial comprehensive collection",
+        "version": "1.0.0",
+        "endpoints": 25,
+        "status": "legacy"
+      },
+      "enterprise-full-v1": {
+        "name": "Skira Enterprise Full v1.0",
+        "file": "postman/skira-enterprise-full-v1.json",
+        "description": "Enterprise full collection",
+        "version": "1.0.0", 
+        "endpoints": 35,
+        "status": "legacy"
+      }
+    }
+  },
+  "features": {
+    "authentication": {
+      "endpoints": 3,
+      "description": "OTP-based authentication system"
+    },
+    "users": {
+      "endpoints": 2, 
+      "description": "User profile management"
+    },
+    "notifications": {
+      "endpoints": 2,
+      "description": "SMS and notification system"
+    },
+    "workflows": {
+      "endpoints": 8,
+      "description": "Powerful automation engine for enterprise clients"
+    },
+    "api_keys": {
+      "endpoints": 9,
+      "description": "Enterprise-grade API key lifecycle management"
+    },
+    "webhooks": {
+      "endpoints": 7,
+      "description": "External integration webhook system"
+    },
+    "analytics": {
+      "endpoints": 6,
+      "description": "Comprehensive analytics and metrics"
+    },
+    "organizations": {
+      "endpoints": 7,
+      "description": "Multi-tenant organization management"
+    },
+    "onboarding": {
+      "endpoints": 5,
+      "description": "Developer onboarding workflows"
+    },
+    "sms_templates": {
+      "endpoints": 7,
+      "description": "Advanced SMS template management"
+    },
+    "subscriptions": {
+      "endpoints": 8,
+      "description": "Razorpay-integrated subscription management"
+    }
+  },
+  "usage": {
+    "recommended": "postman/skira-enterprise-complete-v3.json",
+    "quickStart": "QUICK_START.md",
+    "documentation": "README.md",
+    "backup": "legacy/skira-enterprise-backup.json"
+  },
+  "changelog": [
+    {
+      "version": "3.0.0",
+      "date": "2025-08-14",
+      "changes": [
+        "Added complete workflow automation engine (8 endpoints)",
+        "Added enterprise API key management (9 endpoints)", 
+        "Added webhook management system (7 endpoints)",
+        "Added comprehensive analytics (6 endpoints)",
+        "Added organization management (7 endpoints)",
+        "Added developer onboarding (5 endpoints)",
+        "Added SMS template management (7 endpoints)",
+        "Added subscription management (8 endpoints)",
+        "Total: 63 endpoints covering all enterprise features"
+      ]
+    },
+    {
+      "version": "2.0.0", 
+      "date": "Previous",
+      "changes": [
+        "Basic API collection with 5 main sections",
+        "Authentication, Users, Notifications, Templates, Security"
+      ]
+    }
+  ]
+}

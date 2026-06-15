@@ -1,0 +1,1456 @@
+openapi: 3.0.3
+info:
+  title: Skira Enterprise Backend API
+  description: |
+    Complete API specification for the Skira Enterprise Backend system.
+    
+    This API provides comprehensive functionality for:
+    - Authentication & Authorization
+    - API Key Management
+    - Organization Management
+    - Webhook Management
+    - Analytics & Usage Tracking
+    - Workflow Automation
+    - Security Features
+    
+    ## Authentication
+    All API requests must include an Authorization header:
+    ```
+    Authorization: Bearer <api_key>
+    ```
+    
+    ## Response Format
+    All responses follow a standard format with success flag, data, error information, and metadata.
+    
+  version: 2.0.0
+  contact:
+    name: Skira Development Team
+    email: development-team@skira.com
+  license:
+    name: Proprietary
+    
+servers:
+  - url: https://api.skira.com/v1
+    description: Production server
+  - url: http://localhost:3000/api/v1
+    description: Development server
+
+security:
+  - bearerAuth: []
+
+paths:
+  # Authentication Endpoints
+  /auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: User Login
+      description: Authenticate user with email and password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: user@example.com
+                password:
+                  type: string
+                  format: password
+                  example: securePassword123
+      responses:
+        '200':
+          description: Successful authentication
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/LoginResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /auth/logout:
+    post:
+      tags:
+        - Authentication
+      summary: User Logout
+      description: Logout current user session
+      responses:
+        '200':
+          description: Successful logout
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          message:
+                            type: string
+                            example: Successfully logged out
+
+  /auth/me:
+    get:
+      tags:
+        - Authentication
+      summary: Get Current User
+      description: Get current authenticated user information
+      responses:
+        '200':
+          description: Current user information
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/User'
+
+  # API Key Management
+  /api-keys:
+    get:
+      tags:
+        - API Keys
+      summary: List API Keys
+      description: Retrieve list of API keys for the authenticated user's organization
+      parameters:
+        - name: environment
+          in: query
+          description: Filter by environment
+          schema:
+            $ref: '#/components/schemas/Environment'
+        - name: status
+          in: query
+          description: Filter by status
+          schema:
+            $ref: '#/components/schemas/Status'
+        - name: limit
+          in: query
+          description: Number of results
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 100
+        - name: offset
+          in: query
+          description: Pagination offset
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+      responses:
+        '200':
+          description: List of API keys
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ApiKey'
+                      metadata:
+                        $ref: '#/components/schemas/PaginationMetadata'
+
+    post:
+      tags:
+        - API Keys
+      summary: Create API Key
+      description: Create a new API key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateApiKeyRequest'
+      responses:
+        '201':
+          description: API key created successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ApiKeyWithSecret'
+
+  /api-keys/{keyId}:
+    delete:
+      tags:
+        - API Keys
+      summary: Revoke API Key
+      description: Revoke an existing API key
+      parameters:
+        - name: keyId
+          in: path
+          required: true
+          description: API Key ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: API key revoked successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          message:
+                            type: string
+                            example: API key revoked successfully
+                          revokedAt:
+                            type: string
+                            format: date-time
+
+  /api-keys/{keyId}/regenerate:
+    post:
+      tags:
+        - API Keys
+      summary: Regenerate API Key
+      description: Regenerate an existing API key
+      parameters:
+        - name: keyId
+          in: path
+          required: true
+          description: API Key ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: API key regenerated successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          key:
+                            type: string
+                          keyPreview:
+                            type: string
+                          regeneratedAt:
+                            type: string
+                            format: date-time
+
+  # User Management
+  /users:
+    get:
+      tags:
+        - Users
+      summary: List Users
+      description: Get list of users in the organization
+      responses:
+        '200':
+          description: List of users
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/User'
+
+  /users/invite:
+    post:
+      tags:
+        - Users
+      summary: Invite User
+      description: Invite a new user to the organization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - role
+              properties:
+                email:
+                  type: string
+                  format: email
+                role:
+                  $ref: '#/components/schemas/UserRole'
+                permissions:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/Permission'
+      responses:
+        '201':
+          description: User invitation sent
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/UserInvitation'
+
+  # Organization Management
+  /organization:
+    get:
+      tags:
+        - Organization
+      summary: Get Organization
+      description: Get current organization details
+      responses:
+        '200':
+          description: Organization details
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Organization'
+
+    put:
+      tags:
+        - Organization
+      summary: Update Organization
+      description: Update organization settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                settings:
+                  $ref: '#/components/schemas/OrganizationSettings'
+      responses:
+        '200':
+          description: Organization updated successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          updatedAt:
+                            type: string
+                            format: date-time
+
+  # Webhook Management
+  /webhooks:
+    get:
+      tags:
+        - Webhooks
+      summary: List Webhooks
+      description: Get list of configured webhooks
+      responses:
+        '200':
+          description: List of webhooks
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Webhook'
+
+    post:
+      tags:
+        - Webhooks
+      summary: Create Webhook
+      description: Create a new webhook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateWebhookRequest'
+      responses:
+        '201':
+          description: Webhook created successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Webhook'
+
+  /webhooks/{webhookId}:
+    put:
+      tags:
+        - Webhooks
+      summary: Update Webhook
+      description: Update an existing webhook
+      parameters:
+        - name: webhookId
+          in: path
+          required: true
+          description: Webhook ID
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateWebhookRequest'
+      responses:
+        '200':
+          description: Webhook updated successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Webhook'
+
+    delete:
+      tags:
+        - Webhooks
+      summary: Delete Webhook
+      description: Delete a webhook
+      parameters:
+        - name: webhookId
+          in: path
+          required: true
+          description: Webhook ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Webhook deleted successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          message:
+                            type: string
+                            example: Webhook deleted successfully
+
+  /webhooks/{webhookId}/test:
+    post:
+      tags:
+        - Webhooks
+      summary: Test Webhook
+      description: Send a test event to the webhook
+      parameters:
+        - name: webhookId
+          in: path
+          required: true
+          description: Webhook ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Test event sent successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/WebhookTestResponse'
+
+  # Analytics
+  /analytics/usage:
+    get:
+      tags:
+        - Analytics
+      summary: Get Usage Analytics
+      description: Get API usage analytics
+      parameters:
+        - name: period
+          in: query
+          description: Time period
+          schema:
+            type: string
+            enum: [daily, weekly, monthly, yearly]
+        - name: startDate
+          in: query
+          description: Start date (ISO format)
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          description: End date (ISO format)
+          schema:
+            type: string
+            format: date
+        - name: apiKeyId
+          in: query
+          description: Specific API key ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Usage analytics data
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/UsageAnalytics'
+
+  /analytics/realtime:
+    get:
+      tags:
+        - Analytics
+      summary: Get Real-time Metrics
+      description: Get real-time system metrics
+      responses:
+        '200':
+          description: Real-time metrics
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RealtimeMetrics'
+
+  # Workflows
+  /workflows:
+    get:
+      tags:
+        - Workflows
+      summary: List Workflows
+      description: Get list of automation workflows
+      responses:
+        '200':
+          description: List of workflows
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Workflow'
+
+    post:
+      tags:
+        - Workflows
+      summary: Create Workflow
+      description: Create a new automation workflow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateWorkflowRequest'
+      responses:
+        '201':
+          description: Workflow created successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Workflow'
+
+  /workflows/{workflowId}/execute:
+    post:
+      tags:
+        - Workflows
+      summary: Execute Workflow
+      description: Manually execute a workflow
+      parameters:
+        - name: workflowId
+          in: path
+          required: true
+          description: Workflow ID
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                data:
+                  type: object
+                  description: Workflow execution data
+      responses:
+        '200':
+          description: Workflow executed successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/WorkflowExecution'
+
+  # Security
+  /security/events:
+    get:
+      tags:
+        - Security
+      summary: Get Security Events
+      description: Get security events and audit logs
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Security events
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/SecurityEvent'
+
+  /security/rate-limits:
+    get:
+      tags:
+        - Security
+      summary: Get Rate Limiting Status
+      description: Get current rate limiting status
+      responses:
+        '200':
+          description: Rate limiting status
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RateLimitStatus'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    # Core response schema
+    ApiResponse:
+      type: object
+      required:
+        - success
+        - data
+        - error
+        - metadata
+      properties:
+        success:
+          type: boolean
+        data:
+          oneOf:
+            - type: object
+            - type: array
+            - type: "null"
+        error:
+          oneOf:
+            - $ref: '#/components/schemas/ErrorDetail'
+            - type: "null"
+        metadata:
+          $ref: '#/components/schemas/ResponseMetadata'
+
+    ResponseMetadata:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        requestId:
+          type: string
+          format: uuid
+        version:
+          type: string
+          example: v1.0.0
+
+    ErrorDetail:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+            - VALIDATION_ERROR
+            - AUTHENTICATION_FAILED
+            - AUTHORIZATION_FAILED
+            - RESOURCE_NOT_FOUND
+            - RESOURCE_CONFLICT
+            - RATE_LIMIT_EXCEEDED
+            - INTERNAL_ERROR
+        message:
+          type: string
+        details:
+          type: object
+
+    PaginationMetadata:
+      allOf:
+        - $ref: '#/components/schemas/ResponseMetadata'
+        - type: object
+          properties:
+            total:
+              type: integer
+            limit:
+              type: integer
+            offset:
+              type: integer
+
+    # Enums
+    Environment:
+      type: string
+      enum:
+        - DEVELOPMENT
+        - STAGING
+        - PRODUCTION
+        - TESTING
+
+    Status:
+      type: string
+      enum:
+        - ACTIVE
+        - INACTIVE
+        - PENDING
+        - REVOKED
+        - EXPIRED
+
+    Permission:
+      type: string
+      enum:
+        - READ
+        - WRITE
+        - ADMIN
+
+    UserRole:
+      type: string
+      enum:
+        - ADMIN
+        - MEMBER
+        - VIEWER
+
+    # Entity schemas
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        role:
+          $ref: '#/components/schemas/UserRole'
+        organizationId:
+          type: string
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Permission'
+        lastLogin:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        preferences:
+          type: object
+          properties:
+            theme:
+              type: string
+              enum: [light, dark]
+            notifications:
+              type: boolean
+
+    LoginResponse:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        token:
+          type: string
+        expiresIn:
+          type: integer
+
+    ApiKey:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        keyPreview:
+          type: string
+        environment:
+          $ref: '#/components/schemas/Environment'
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Permission'
+        status:
+          $ref: '#/components/schemas/Status'
+        usage:
+          $ref: '#/components/schemas/ApiKeyUsage'
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+
+    ApiKeyWithSecret:
+      allOf:
+        - $ref: '#/components/schemas/ApiKey'
+        - type: object
+          properties:
+            key:
+              type: string
+              description: Full API key (only returned once)
+
+    ApiKeyUsage:
+      type: object
+      properties:
+        totalRequests:
+          type: integer
+        lastUsed:
+          type: string
+          format: date-time
+        monthlyLimit:
+          type: integer
+        currentMonthUsage:
+          type: integer
+
+    CreateApiKeyRequest:
+      type: object
+      required:
+        - name
+        - environment
+        - permissions
+      properties:
+        name:
+          type: string
+        environment:
+          $ref: '#/components/schemas/Environment'
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Permission'
+        expiresAt:
+          type: string
+          format: date-time
+
+    UserInvitation:
+      type: object
+      properties:
+        inviteId:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          $ref: '#/components/schemas/UserRole'
+        status:
+          type: string
+          enum: [PENDING, ACCEPTED, EXPIRED]
+        expiresAt:
+          type: string
+          format: date-time
+
+    Organization:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        slug:
+          type: string
+        plan:
+          type: string
+          enum: [FREE, PRO, ENTERPRISE]
+        settings:
+          $ref: '#/components/schemas/OrganizationSettings'
+        billing:
+          $ref: '#/components/schemas/BillingInfo'
+        createdAt:
+          type: string
+          format: date-time
+
+    OrganizationSettings:
+      type: object
+      properties:
+        apiKeyLimit:
+          type: integer
+        monthlyRequestLimit:
+          type: integer
+        webhookLimit:
+          type: integer
+        userLimit:
+          type: integer
+
+    BillingInfo:
+      type: object
+      properties:
+        currentPeriodStart:
+          type: string
+          format: date-time
+        currentPeriodEnd:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE, PAST_DUE]
+
+    Webhook:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        url:
+          type: string
+          format: uri
+        events:
+          type: array
+          items:
+            type: string
+        status:
+          $ref: '#/components/schemas/Status'
+        secret:
+          type: string
+        deliveryAttempts:
+          $ref: '#/components/schemas/WebhookDeliveryStats'
+        lastDelivery:
+          $ref: '#/components/schemas/WebhookDelivery'
+        createdAt:
+          type: string
+          format: date-time
+
+    WebhookDeliveryStats:
+      type: object
+      properties:
+        total:
+          type: integer
+        successful:
+          type: integer
+        failed:
+          type: integer
+
+    WebhookDelivery:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [SUCCESS, FAILED]
+        responseCode:
+          type: integer
+
+    CreateWebhookRequest:
+      type: object
+      required:
+        - name
+        - url
+        - events
+      properties:
+        name:
+          type: string
+        url:
+          type: string
+          format: uri
+        events:
+          type: array
+          items:
+            type: string
+        secret:
+          type: string
+
+    UpdateWebhookRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        url:
+          type: string
+          format: uri
+        events:
+          type: array
+          items:
+            type: string
+
+    WebhookTestResponse:
+      type: object
+      properties:
+        testEvent:
+          type: object
+          properties:
+            id:
+              type: string
+            type:
+              type: string
+            timestamp:
+              type: string
+              format: date-time
+        delivery:
+          type: object
+          properties:
+            status:
+              type: string
+            responseCode:
+              type: integer
+            responseTime:
+              type: integer
+
+    UsageAnalytics:
+      type: object
+      properties:
+        period:
+          type: string
+        totalRequests:
+          type: integer
+        totalUsers:
+          type: integer
+        totalRevenue:
+          type: number
+          format: float
+        metrics:
+          type: array
+          items:
+            $ref: '#/components/schemas/UsageMetric'
+        topEndpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/EndpointUsage'
+        errorRates:
+          $ref: '#/components/schemas/ErrorRates'
+
+    UsageMetric:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        requests:
+          type: integer
+        users:
+          type: integer
+        revenue:
+          type: number
+          format: float
+
+    EndpointUsage:
+      type: object
+      properties:
+        endpoint:
+          type: string
+        method:
+          type: string
+        count:
+          type: integer
+        percentage:
+          type: number
+          format: float
+
+    ErrorRates:
+      type: object
+      properties:
+        total:
+          type: number
+          format: float
+        byStatusCode:
+          type: object
+          additionalProperties:
+            type: number
+            format: float
+
+    RealtimeMetrics:
+      type: object
+      properties:
+        activeConnections:
+          type: integer
+        requestsPerMinute:
+          type: integer
+        averageResponseTime:
+          type: integer
+        errorRate:
+          type: number
+          format: float
+        systemHealth:
+          $ref: '#/components/schemas/SystemHealth'
+        timestamp:
+          type: string
+          format: date-time
+
+    SystemHealth:
+      type: object
+      properties:
+        api:
+          type: string
+          enum: [HEALTHY, DEGRADED, DOWN]
+        database:
+          type: string
+          enum: [HEALTHY, DEGRADED, DOWN]
+        cache:
+          type: string
+          enum: [HEALTHY, DEGRADED, DOWN]
+
+    Workflow:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        status:
+          $ref: '#/components/schemas/Status'
+        trigger:
+          $ref: '#/components/schemas/WorkflowTrigger'
+        actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowAction'
+        stats:
+          $ref: '#/components/schemas/WorkflowStats'
+        createdAt:
+          type: string
+          format: date-time
+
+    WorkflowTrigger:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [EVENT, SCHEDULE, MANUAL]
+        event:
+          type: string
+        schedule:
+          type: string
+
+    WorkflowAction:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [WEBHOOK, EMAIL, API_CALL]
+        config:
+          type: object
+
+    WorkflowStats:
+      type: object
+      properties:
+        totalExecutions:
+          type: integer
+        successfulExecutions:
+          type: integer
+        failedExecutions:
+          type: integer
+        lastExecution:
+          type: string
+          format: date-time
+
+    CreateWorkflowRequest:
+      type: object
+      required:
+        - name
+        - trigger
+        - actions
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        trigger:
+          $ref: '#/components/schemas/WorkflowTrigger'
+        actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowAction'
+
+    WorkflowExecution:
+      type: object
+      properties:
+        id:
+          type: string
+        workflowId:
+          type: string
+        status:
+          type: string
+          enum: [RUNNING, COMPLETED, FAILED]
+        startedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+        result:
+          type: object
+
+    SecurityEvent:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [LOGIN_ATTEMPT, API_KEY_USAGE, PERMISSION_DENIED, RATE_LIMIT_HIT]
+        severity:
+          type: string
+          enum: [INFO, WARNING, ERROR, CRITICAL]
+        user:
+          $ref: '#/components/schemas/User'
+        metadata:
+          type: object
+        timestamp:
+          type: string
+          format: date-time
+
+    RateLimitStatus:
+      type: object
+      properties:
+        limits:
+          $ref: '#/components/schemas/RateLimits'
+        current:
+          $ref: '#/components/schemas/CurrentUsage'
+        resetTimes:
+          $ref: '#/components/schemas/ResetTimes'
+
+    RateLimits:
+      type: object
+      properties:
+        requestsPerMinute:
+          type: integer
+        requestsPerHour:
+          type: integer
+        requestsPerDay:
+          type: integer
+
+    CurrentUsage:
+      type: object
+      properties:
+        requestsThisMinute:
+          type: integer
+        requestsThisHour:
+          type: integer
+        requestsToday:
+          type: integer
+
+    ResetTimes:
+      type: object
+      properties:
+        minute:
+          type: string
+          format: date-time
+        hour:
+          type: string
+          format: date-time
+        day:
+          type: string
+          format: date-time
+
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/ApiResponse'
+              - type: object
+                properties:
+                  success:
+                    example: false
+                  error:
+                    $ref: '#/components/schemas/ErrorDetail'
+
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/ApiResponse'
+              - type: object
+                properties:
+                  success:
+                    example: false
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        example: AUTHENTICATION_FAILED
+                      message:
+                        example: Invalid or missing authentication token
+
+    Forbidden:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/ApiResponse'
+              - type: object
+                properties:
+                  success:
+                    example: false
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        example: AUTHORIZATION_FAILED
+                      message:
+                        example: Insufficient permissions
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/ApiResponse'
+              - type: object
+                properties:
+                  success:
+                    example: false
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        example: RESOURCE_NOT_FOUND
+                      message:
+                        example: The requested resource was not found
+
+    InternalServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/ApiResponse'
+              - type: object
+                properties:
+                  success:
+                    example: false
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        example: INTERNAL_ERROR
+                      message:
+                        example: An unexpected error occurred
+
+tags:
+  - name: Authentication
+    description: User authentication and session management
+  - name: API Keys
+    description: API key management operations
+  - name: Users
+    description: User management within organizations
+  - name: Organization
+    description: Organization settings and management
+  - name: Webhooks
+    description: Webhook configuration and management
+  - name: Analytics
+    description: Usage analytics and reporting
+  - name: Workflows
+    description: Automation workflow management
+  - name: Security
+    description: Security monitoring and audit logs

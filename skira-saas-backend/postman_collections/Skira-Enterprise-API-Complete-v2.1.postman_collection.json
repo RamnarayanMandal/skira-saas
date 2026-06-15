@@ -1,0 +1,1008 @@
+{
+  "info": {
+    "name": "Skira Enterprise API v2.1 - Complete",
+    "description": "Enhanced API collection for Skira Enterprise Backend with comprehensive payment and subscription integration. Updated for v2.1 with Razorpay payment processing, subscription management, and frontend integration support.",
+    "version": "2.1.0",
+    "_postman_id": "skira-enterprise-api-v2.1-complete",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://devapi.skaira.tech/api/v1",
+      "type": "string",
+      "description": "Base API URL for all requests"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string",
+      "description": "JWT access token from authentication"
+    },
+    {
+      "key": "refreshToken",
+      "value": "",
+      "type": "string",
+      "description": "JWT refresh token for token renewal"
+    },
+    {
+      "key": "organizationId",
+      "value": "",
+      "type": "string",
+      "description": "Current organization ID"
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "string",
+      "description": "Current authenticated user ID"
+    },
+    {
+      "key": "paymentSessionId",
+      "value": "",
+      "type": "string",
+      "description": "Payment session ID for checkout flow"
+    },
+    {
+      "key": "subscriptionId",
+      "value": "",
+      "type": "string",
+      "description": "Current subscription ID"
+    }
+  ],
+  "item": [
+    {
+      "name": "🔐 Authentication",
+      "description": "User authentication endpoints with OTP-based verification and multi-device session management",
+      "item": [
+        {
+          "name": "Generate OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mobileNumber\": \"+919876543210\",\n  \"fullName\": \"John Doe\",\n  \"email\": \"john.doe@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/otp/generate",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "otp", "generate"]
+            },
+            "description": "Generate OTP for mobile number verification and user registration/login"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    console.log('OTP generated successfully for:', response.data?.mobileNumber);",
+                  "    ",
+                  "    // Store mobile number for verification step",
+                  "    if (response.data?.mobileNumber) {",
+                  "        pm.collectionVariables.set('mobileNumber', response.data.mobileNumber);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mobileNumber\": \"+919876543210\",\n  \"otp\": \"123456\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/otp/verify",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "otp", "verify"]
+            },
+            "description": "Verify OTP and receive JWT access and refresh tokens"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    console.log('Authentication successful');",
+                  "    ",
+                  "    // Store tokens and user info",
+                  "    if (response.data?.tokens) {",
+                  "        pm.collectionVariables.set('accessToken', response.data.tokens.accessToken);",
+                  "        pm.collectionVariables.set('refreshToken', response.data.tokens.refreshToken);",
+                  "    }",
+                  "    ",
+                  "    if (response.data?.user) {",
+                  "        pm.collectionVariables.set('userId', response.data.user.id);",
+                  "    }",
+                  "    ",
+                  "    console.log('Tokens stored for subsequent requests');",
+                  "} else {",
+                  "    console.log('Authentication failed:', pm.response.json());",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/refresh",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "refresh"]
+            },
+            "description": "Refresh expired access token using refresh token"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    ",
+                  "    // Update access token",
+                  "    if (response.data?.accessToken) {",
+                  "        pm.collectionVariables.set('accessToken', response.data.accessToken);",
+                  "        console.log('Access token refreshed successfully');",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "💳 Payment Processing",
+      "description": "Payment endpoints for Razorpay integration with Indian market support",
+      "item": [
+        {
+          "name": "Calculate Cost",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"planId\": \"plan_enterprise_annual\",\n  \"billingCycle\": \"annual\",\n  \"couponCode\": \"EARLY20\",\n  \"region\": \"IN\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/payment/calculate-cost",
+              "host": ["{{baseUrl}}"],
+              "path": ["payment", "calculate-cost"]
+            },
+            "description": "Calculate total cost including taxes, discounts, and plan pricing for Indian market"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    console.log('Cost calculation successful');",
+                  "    console.log('Subtotal:', response.data?.subtotal);",
+                  "    console.log('Total:', response.data?.total);",
+                  "    console.log('Currency:', response.data?.currency);",
+                  "    ",
+                  "    if (response.data?.discount) {",
+                  "        console.log('Discount applied:', response.data.discount.amount, 'INR');",
+                  "    }",
+                  "    ",
+                  "    if (response.data?.taxes) {",
+                  "        console.log('GST:', response.data.taxes.gst, 'INR');",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Payment Session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"planId\": \"plan_enterprise_annual\",\n  \"couponCode\": \"EARLY20\",\n  \"currency\": \"INR\",\n  \"billingCycle\": \"annual\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/payment/session",
+              "host": ["{{baseUrl}}"],
+              "path": ["payment", "session"]
+            },
+            "description": "Initialize secure payment session with Razorpay for subscription checkout"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    console.log('Payment session created successfully');",
+                  "    ",
+                  "    // Store session details for payment verification",
+                  "    if (response.data?.sessionId) {",
+                  "        pm.collectionVariables.set('paymentSessionId', response.data.sessionId);",
+                  "    }",
+                  "    ",
+                  "    if (response.data?.razorpayOrderId) {",
+                  "        pm.collectionVariables.set('razorpayOrderId', response.data.razorpayOrderId);",
+                  "    }",
+                  "    ",
+                  "    console.log('Session ID:', response.data?.sessionId);",
+                  "    console.log('Razorpay Order ID:', response.data?.razorpayOrderId);",
+                  "    console.log('Amount:', response.data?.amount, response.data?.currency);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify Payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"razorpayOrderId\": \"{{razorpayOrderId}}\",\n  \"razorpayPaymentId\": \"pay_razorpay_example123\",\n  \"razorpaySignature\": \"signature_hash_example\",\n  \"sessionId\": \"{{paymentSessionId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/payment/verify",
+              "host": ["{{baseUrl}}"],
+              "path": ["payment", "verify"]
+            },
+            "description": "Verify Razorpay payment signature and activate subscription"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    console.log('Payment verification successful');",
+                  "    ",
+                  "    // Store subscription details",
+                  "    if (response.data?.subscriptionId) {",
+                  "        pm.collectionVariables.set('subscriptionId', response.data.subscriptionId);",
+                  "    }",
+                  "    ",
+                  "    console.log('Payment ID:', response.data?.paymentId);",
+                  "    console.log('Subscription ID:', response.data?.subscriptionId);",
+                  "    console.log('Status:', response.data?.status);",
+                  "    console.log('Valid Until:', response.data?.validUntil);",
+                  "} else {",
+                  "    console.log('Payment verification failed:', pm.response.json());",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "📋 Subscription Management",
+      "description": "Comprehensive subscription management with plans, billing, and lifecycle",
+      "item": [
+        {
+          "name": "Get Available Plans",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/subscriptions/plans",
+              "host": ["{{baseUrl}}"],
+              "path": ["subscriptions", "plans"]
+            },
+            "description": "Retrieve all available subscription plans with pricing and features"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    console.log('Available plans retrieved successfully');",
+                  "    ",
+                  "    if (response.data && Array.isArray(response.data)) {",
+                  "        console.log('Total plans available:', response.data.length);",
+                  "        response.data.forEach((plan, index) => {",
+                  "            console.log(`Plan ${index + 1}: ${plan.name} - ${plan.pricing?.monthly || 'N/A'} INR/month`);",
+                  "        });",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Current Subscription",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/subscriptions/current",
+              "host": ["{{baseUrl}}"],
+              "path": ["subscriptions", "current"]
+            },
+            "description": "Get current user subscription details and usage statistics"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    console.log('Current subscription retrieved');",
+                  "    ",
+                  "    if (response.data) {",
+                  "        pm.collectionVariables.set('subscriptionId', response.data.id);",
+                  "        console.log('Subscription ID:', response.data.id);",
+                  "        console.log('Status:', response.data.status);",
+                  "        console.log('Plan:', response.data.plan?.name);",
+                  "        console.log('Valid Until:', response.data.validUntil);",
+                  "        ",
+                  "        if (response.data.usage) {",
+                  "            console.log('Current Usage:');",
+                  "            console.log('- Requests:', response.data.usage.currentPeriod?.requests);",
+                  "            console.log('- API Keys:', response.data.usage.currentPeriod?.apiKeys);",
+                  "            console.log('- Organizations:', response.data.usage.currentPeriod?.organizations);",
+                  "        }",
+                  "    }",
+                  "} else if (pm.response.code === 404) {",
+                  "    console.log('No active subscription found');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Upgrade Subscription",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newPlanId\": \"plan_enterprise_annual\",\n  \"billingCycle\": \"annual\",\n  \"couponCode\": \"UPGRADE15\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/subscriptions/upgrade",
+              "host": ["{{baseUrl}}"],
+              "path": ["subscriptions", "upgrade"]
+            },
+            "description": "Upgrade current subscription to a higher plan with prorated billing"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    console.log('Subscription upgrade initiated');",
+                  "    console.log('Upgrade Session ID:', response.data?.upgradeSessionId);",
+                  "    console.log('Proration Amount:', response.data?.prorationAmount);",
+                  "    console.log('New Plan:', response.data?.newPlan?.name);",
+                  "} else if (pm.response.code === 501) {",
+                  "    console.log('Upgrade functionality is in development');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel Subscription",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"immediate\": false,\n  \"reason\": \"Switching to different solution\",\n  \"feedback\": \"Great service, but need different features\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/subscriptions/cancel",
+              "host": ["{{baseUrl}}"],
+              "path": ["subscriptions", "cancel"]
+            },
+            "description": "Cancel current subscription with optional immediate or end-of-period cancellation"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    console.log('Subscription cancelled successfully');",
+                  "    console.log('Status:', response.data?.status);",
+                  "    console.log('Access Until:', response.data?.accessUntil);",
+                  "    console.log('Refund Amount:', response.data?.refundAmount || 0);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Validate Coupon",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"couponCode\": \"EARLY20\",\n  \"planId\": \"plan_enterprise_annual\",\n  \"billingCycle\": \"annual\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/subscriptions/validate-coupon",
+              "host": ["{{baseUrl}}"],
+              "path": ["subscriptions", "validate-coupon"]
+            },
+            "description": "Validate coupon code and get discount details for specific plan"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    console.log('Coupon validation result:');",
+                  "    console.log('Valid:', response.data?.valid);",
+                  "    ",
+                  "    if (response.data?.valid && response.data?.discount) {",
+                  "        console.log('Discount Type:', response.data.discount.type);",
+                  "        console.log('Discount Value:', response.data.discount.value);",
+                  "        console.log('Discount Amount:', response.data.discount.amount);",
+                  "        ",
+                  "        if (response.data.restrictions) {",
+                  "            console.log('Remaining Uses:', response.data.restrictions.remainingUses);",
+                  "            console.log('Valid Until:', response.data.restrictions.validUntil);",
+                  "        }",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "🏢 Organization Management",
+      "description": "Multi-tenant organization management with role-based access control",
+      "item": [
+        {
+          "name": "Create Organization",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Acme Corporation\",\n  \"description\": \"Leading enterprise software company\",\n  \"website\": \"https://acme.com\",\n  \"industry\": \"Technology\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/organizations",
+              "host": ["{{baseUrl}}"],
+              "path": ["organizations"]
+            },
+            "description": "Create a new organization for multi-tenant workspace management"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    console.log('Organization created successfully');",
+                  "    ",
+                  "    if (response.data?.id) {",
+                  "        pm.collectionVariables.set('organizationId', response.data.id);",
+                  "        console.log('Organization ID:', response.data.id);",
+                  "        console.log('Organization Name:', response.data.name);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Organizations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/organizations",
+              "host": ["{{baseUrl}}"],
+              "path": ["organizations"]
+            },
+            "description": "Get all organizations for the authenticated user"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    console.log('Organizations retrieved successfully');",
+                  "    ",
+                  "    if (response.data && Array.isArray(response.data)) {",
+                  "        console.log('Total organizations:', response.data.length);",
+                  "        response.data.forEach((org, index) => {",
+                  "            console.log(`Org ${index + 1}: ${org.name} (${org.id})`);",
+                  "        });",
+                  "        ",
+                  "        // Set first organization as default",
+                  "        if (response.data.length > 0) {",
+                  "            pm.collectionVariables.set('organizationId', response.data[0].id);",
+                  "        }",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "🔑 API Key Management",
+      "description": "Enterprise API key management with environment controls and usage analytics",
+      "item": [
+        {
+          "name": "Create API Key",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Production API Key\",\n  \"description\": \"API key for production environment\",\n  \"environment\": \"production\",\n  \"permissions\": [\"read\", \"write\"],\n  \"rateLimit\": 1000,\n  \"ipWhitelist\": [\"192.168.1.0/24\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api-keys",
+              "host": ["{{baseUrl}}"],
+              "path": ["api-keys"]
+            },
+            "description": "Create a new API key with specific permissions and rate limits"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    console.log('API Key created successfully');",
+                  "    console.log('Key ID:', response.data?.id);",
+                  "    console.log('Key Name:', response.data?.name);",
+                  "    console.log('Environment:', response.data?.environment);",
+                  "    ",
+                  "    // Store the API key for testing",
+                  "    if (response.data?.key) {",
+                  "        pm.collectionVariables.set('testApiKey', response.data.key);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get API Keys",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api-keys",
+              "host": ["{{baseUrl}}"],
+              "path": ["api-keys"]
+            },
+            "description": "Get all API keys for the current organization"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    console.log('API Keys retrieved successfully');",
+                  "    ",
+                  "    if (response.data && Array.isArray(response.data)) {",
+                  "        console.log('Total API keys:', response.data.length);",
+                  "        response.data.forEach((key, index) => {",
+                  "            console.log(`Key ${index + 1}: ${key.name} (${key.environment})`);",
+                  "        });",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "📊 Analytics & Monitoring",
+      "description": "Usage analytics, monitoring, and performance insights",
+      "item": [
+        {
+          "name": "Get Usage Analytics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/analytics/usage?period=30d&organizationId={{organizationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["analytics", "usage"],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "30d",
+                  "description": "Time period for analytics (7d, 30d, 90d)"
+                },
+                {
+                  "key": "organizationId",
+                  "value": "{{organizationId}}",
+                  "description": "Organization ID for analytics"
+                }
+              ]
+            },
+            "description": "Get comprehensive usage analytics for API calls, performance, and billing"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    console.log('Usage analytics retrieved successfully');",
+                  "    ",
+                  "    if (response.data) {",
+                  "        console.log('Total Requests:', response.data.totalRequests || 0);",
+                  "        console.log('Success Rate:', response.data.successRate || 0, '%');",
+                  "        console.log('Average Response Time:', response.data.avgResponseTime || 0, 'ms');",
+                  "        ",
+                  "        if (response.data.topEndpoints) {",
+                  "            console.log('Top Endpoints:');",
+                  "            response.data.topEndpoints.forEach((endpoint, index) => {",
+                  "                console.log(`${index + 1}. ${endpoint.path}: ${endpoint.requests} requests`);",
+                  "            });",
+                  "        }",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "🔔 Notifications",
+      "description": "Multi-channel notification system with SMS, Email, Push, and In-App notifications",
+      "item": [
+        {
+          "name": "Send SMS Notification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipients\": [\"+919876543210\"],\n  \"message\": \"Your subscription has been activated successfully!\",\n  \"templateId\": \"subscription_activation\",\n  \"priority\": \"high\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/notifications/sms/send",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications", "sms", "send"]
+            },
+            "description": "Send SMS notification to one or more recipients"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    console.log('SMS notification sent successfully');",
+                  "    console.log('Message ID:', response.data?.messageId);",
+                  "    console.log('Recipients:', response.data?.recipients?.length || 0);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "🔧 System Health",
+      "description": "System health monitoring and status endpoints",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            },
+            "description": "Check system health and service status"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    console.log('System health check successful');",
+                  "    console.log('Status:', response.status);",
+                  "    console.log('Uptime:', response.uptime);",
+                  "    console.log('Version:', response.version);",
+                  "    ",
+                  "    if (response.services) {",
+                  "        console.log('Service Status:');",
+                  "        Object.entries(response.services).forEach(([service, status]) => {",
+                  "            console.log(`- ${service}: ${status}`);",
+                  "        });",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Global pre-request script for all API calls",
+          "console.log('Making request to:', pm.request.url.toString());",
+          "",
+          "// Add request timestamp",
+          "pm.request.headers.add({",
+          "    key: 'X-Request-Timestamp',",
+          "    value: new Date().toISOString()",
+          "});",
+          "",
+          "// Add request ID for tracking",
+          "pm.request.headers.add({",
+          "    key: 'X-Request-ID',",
+          "    value: pm.variables.replaceIn('{{$randomUUID}}').toLowerCase()",
+          "});"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Global test script for all API responses",
+          "const response = pm.response;",
+          "",
+          "// Log response details",
+          "console.log('Response Status:', response.code, response.status);",
+          "console.log('Response Time:', response.responseTime, 'ms');",
+          "",
+          "// Check for common error patterns",
+          "if (response.code >= 400) {",
+          "    console.error('Request failed with status:', response.code);",
+          "    try {",
+          "        const errorData = response.json();",
+          "        console.error('Error details:', errorData.message || errorData);",
+          "    } catch (e) {",
+          "        console.error('Error response body:', response.text());",
+          "    }",
+          "}",
+          "",
+          "// Validate response structure for successful requests",
+          "if (response.code >= 200 && response.code < 300) {",
+          "    try {",
+          "        const jsonData = response.json();",
+          "        ",
+          "        // Check for standard success response structure",
+          "        if (jsonData.hasOwnProperty('success')) {",
+          "            pm.test('Response has success field', function () {",
+          "                pm.expect(jsonData.success).to.be.a('boolean');",
+          "            });",
+          "        }",
+          "        ",
+          "        // Check response time",
+          "        pm.test('Response time is acceptable', function () {",
+          "            pm.expect(pm.response.responseTime).to.be.below(5000);",
+          "        });",
+          "        ",
+          "    } catch (e) {",
+          "        console.log('Response is not JSON or parsing failed');",
+          "    }",
+          "}"
+        ]
+      }
+    }
+  ]
+}

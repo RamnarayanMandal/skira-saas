@@ -1,0 +1,41 @@
+{
+  "ServiceName": "skira-backend-production",
+  "SourceConfiguration": {
+    "ImageRepository": {
+      "ImageIdentifier": "891377146865.dkr.ecr.ap-south-1.amazonaws.com/skira-backend@sha256:e256ffc0656249555573acf4135019dfaccb719f22d6664900900ec857419737",
+      "ImageConfiguration": {
+        "Port": "8080",
+        "RuntimeEnvironmentVariables": {
+          "NODE_ENV": "production",
+          "PORT": "8080",
+          "DATABASE_URL": "YOUR_DATABASE_URL_HERE",
+          "JWT_SECRET": "YOUR_JWT_SECRET_HERE",
+          "JWT_REFRESH_SECRET": "YOUR_JWT_REFRESH_SECRET_HERE",
+          "MSG91_AUTH_KEY": "YOUR_MSG91_AUTH_KEY_HERE",
+          "MSG91_TEMPLATE_ID": "YOUR_MSG91_TEMPLATE_ID_HERE",
+          "RAZORPAY_KEY_ID": "YOUR_RAZORPAY_KEY_ID_HERE",
+          "RAZORPAY_KEY_SECRET": "YOUR_RAZORPAY_KEY_SECRET_HERE",
+          "CORS_ORIGIN": "https://devapiaas.skaira.tech",
+          "TRUST_PROXY": "true"
+        },
+        "StartCommand": "bun run src/index.ts"
+      },
+      "ImageRepositoryType": "ECR"
+    },
+    "AutoDeploymentsEnabled": false
+  },
+  "InstanceConfiguration": {
+    "Cpu": "0.25 vCPU",
+    "Memory": "0.5 GB"
+  },
+  "Tags": [
+    {
+      "Key": "Environment",
+      "Value": "production"
+    },
+    {
+      "Key": "Application",
+      "Value": "skira-backend"
+    }
+  ]
+}

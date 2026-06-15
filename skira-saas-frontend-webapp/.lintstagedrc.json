@@ -1,0 +1,7 @@
+{
+  "*.{ts,tsx,js,jsx}": ["eslint --fix --max-warnings=0", "prettier --write"],
+  "*.{json,yml,yaml}": ["prettier --write"],
+  "*.{css,scss,sass}": ["prettier --write"],
+  "docs/*.md": ["prettier --write"],
+  "package.json": ["bun run deps:audit"]
+}

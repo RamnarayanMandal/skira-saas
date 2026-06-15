@@ -1,0 +1,965 @@
+{
+  "info": {
+    "name": "Skira Enterprise Backend - Frontend Integration",
+    "description": "Complete API collection for Skira Enterprise Backend frontend integration. Includes authentication, organizations, users, notifications, payments, and all enterprise features.",
+    "version": "2.0.0",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Auto-set base URL if not configured",
+          "if (!pm.environment.get('baseUrl')) {",
+          "    pm.environment.set('baseUrl', 'http://localhost:3000');",
+          "}",
+          "",
+          "// Auto-set common headers",
+          "pm.request.headers.add({",
+          "    key: 'Content-Type',",
+          "    value: 'application/json'",
+          "});",
+          "",
+          "// Add request timestamp for logging",
+          "pm.environment.set('requestTimestamp', new Date().toISOString());"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript", 
+        "exec": [
+          "// Global response time check",
+          "pm.test('Response time is reasonable', function () {",
+          "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+          "});",
+          "",
+          "// Global status code validation",
+          "if (pm.response.code >= 200 && pm.response.code < 300) {",
+          "    pm.test('Request successful', function () {",
+          "        pm.response.to.be.success;",
+          "    });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refreshToken", 
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "organizationId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "🔐 Authentication",
+      "description": "Complete authentication flow with OTP verification, JWT tokens, and session management",
+      "item": [
+        {
+          "name": "Generate OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const responseJson = pm.response.json();",
+                  "",
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response has success property', function () {",
+                  "    pm.expect(responseJson).to.have.property('success', true);",
+                  "});",
+                  "",
+                  "pm.test('OTP generation response structure', function () {",
+                  "    pm.expect(responseJson.data).to.have.property('otpSent');",
+                  "    pm.expect(responseJson.data).to.have.property('expiresIn');",
+                  "});",
+                  "",
+                  "// Store mobile number for next request",
+                  "if (pm.request.body && pm.request.body.raw) {",
+                  "    const requestData = JSON.parse(pm.request.body.raw);",
+                  "    pm.environment.set('mobileNumber', requestData.mobileNumber);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mobileNumber\": \"+1234567890\",\n  \"fullName\": \"John Doe\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/otp/generate",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "otp", "generate"]
+            },
+            "description": "Generate OTP for mobile verification. Creates new user if mobile number doesn't exist."
+          }
+        },
+        {
+          "name": "Verify OTP & Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const responseJson = pm.response.json();",
+                  "",
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Authentication successful', function () {",
+                  "    pm.expect(responseJson.success).to.be.true;",
+                  "    pm.expect(responseJson.data).to.have.property('accessToken');",
+                  "    pm.expect(responseJson.data).to.have.property('refreshToken');",
+                  "});",
+                  "",
+                  "// Store tokens for subsequent requests",
+                  "if (responseJson.success && responseJson.data) {",
+                  "    pm.environment.set('accessToken', responseJson.data.accessToken);",
+                  "    pm.environment.set('refreshToken', responseJson.data.refreshToken);",
+                  "    ",
+                  "    if (responseJson.data.user) {",
+                  "        pm.environment.set('userId', responseJson.data.user.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mobileNumber\": \"{{mobileNumber}}\",\n  \"otp\": \"123456\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/otp/verify",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "otp", "verify"]
+            },
+            "description": "Verify OTP and receive JWT tokens for authentication"
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const responseJson = pm.response.json();",
+                  "",
+                  "pm.test('Token refresh successful', function () {",
+                  "    pm.expect(responseJson.success).to.be.true;",
+                  "    pm.expect(responseJson.data).to.have.property('accessToken');",
+                  "});",
+                  "",
+                  "// Update access token",
+                  "if (responseJson.success && responseJson.data.accessToken) {",
+                  "    pm.environment.set('accessToken', responseJson.data.accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/refresh",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "refresh"]
+            },
+            "description": "Refresh access token using refresh token"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "logout"]
+            },
+            "description": "Logout and invalidate tokens"
+          }
+        }
+      ]
+    },
+    {
+      "name": "👤 User Management",
+      "description": "User profile management and account operations",
+      "item": [
+        {
+          "name": "Get User Profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const responseJson = pm.response.json();",
+                  "",
+                  "pm.test('Profile retrieved successfully', function () {",
+                  "    pm.expect(responseJson.success).to.be.true;",
+                  "    pm.expect(responseJson.data).to.have.property('id');",
+                  "    pm.expect(responseJson.data).to.have.property('mobile');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", "profile"]
+            },
+            "description": "Get current user profile information"
+          }
+        },
+        {
+          "name": "Update User Profile",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"John Doe Updated\",\n  \"email\": \"john.doe@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", "profile"]
+            },
+            "description": "Update user profile information"
+          }
+        }
+      ]
+    },
+    {
+      "name": "🏢 Organizations",
+      "description": "Multi-tenant organization management with member roles and permissions",
+      "item": [
+        {
+          "name": "List User Organizations",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const responseJson = pm.response.json();",
+                  "",
+                  "pm.test('Organizations retrieved successfully', function () {",
+                  "    pm.expect(responseJson.success).to.be.true;",
+                  "    pm.expect(responseJson.data).to.have.property('organizations');",
+                  "});",
+                  "",
+                  "// Store first organization ID if available",
+                  "if (responseJson.data && responseJson.data.organizations && responseJson.data.organizations.length > 0) {",
+                  "    pm.environment.set('organizationId', responseJson.data.organizations[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/organizations?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "organizations"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Get all organizations user has access to"
+          }
+        },
+        {
+          "name": "Create Organization",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const responseJson = pm.response.json();",
+                  "",
+                  "pm.test('Organization created successfully', function () {",
+                  "    pm.expect(responseJson.success).to.be.true;",
+                  "    pm.expect(responseJson.data).to.have.property('id');",
+                  "});",
+                  "",
+                  "// Store created organization ID",
+                  "if (responseJson.data && responseJson.data.id) {",
+                  "    pm.environment.set('organizationId', responseJson.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Acme Corporation\",\n  \"slug\": \"acme-corp\",\n  \"description\": \"Enterprise technology solutions\",\n  \"website\": \"https://acme-corp.com\",\n  \"plan\": \"PROFESSIONAL\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/organizations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "organizations"]
+            },
+            "description": "Create a new organization"
+          }
+        },
+        {
+          "name": "Get Organization Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/organizations/{{organizationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "organizations", "{{organizationId}}"]
+            },
+            "description": "Get detailed organization information"
+          }
+        },
+        {
+          "name": "Update Organization",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Acme Corporation Ltd\",\n  \"description\": \"Leading enterprise technology solutions provider\",\n  \"website\": \"https://acme-corp.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/organizations/{{organizationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "organizations", "{{organizationId}}"]
+            },
+            "description": "Update organization information"
+          }
+        },
+        {
+          "name": "List Organization Members",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/organizations/{{organizationId}}/members?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "organizations", "{{organizationId}}", "members"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit", 
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Get organization members with roles and permissions"
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔑 API Keys",
+      "description": "API key management for programmatic access",
+      "item": [
+        {
+          "name": "List API Keys",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const responseJson = pm.response.json();",
+                  "",
+                  "pm.test('API keys retrieved successfully', function () {",
+                  "    pm.expect(responseJson.success).to.be.true;",
+                  "    pm.expect(responseJson.data).to.have.property('apiKeys');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/api-keys?organizationId={{organizationId}}&page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "api-keys"],
+              "query": [
+                {
+                  "key": "organizationId",
+                  "value": "{{organizationId}}"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Get all API keys for organization"
+          }
+        },
+        {
+          "name": "Create API Key",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const responseJson = pm.response.json();",
+                  "",
+                  "pm.test('API key created successfully', function () {",
+                  "    pm.expect(responseJson.success).to.be.true;",
+                  "    pm.expect(responseJson.data).to.have.property('apiKey');",
+                  "});",
+                  "",
+                  "// Store API key for testing",
+                  "if (responseJson.data && responseJson.data.id) {",
+                  "    pm.environment.set('apiKeyId', responseJson.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Frontend App Key\",\n  \"description\": \"API key for frontend application\",\n  \"organizationId\": \"{{organizationId}}\",\n  \"environment\": \"DEVELOPMENT\",\n  \"permissions\": [\"read\", \"write\"],\n  \"expiresAt\": \"2025-12-31T23:59:59Z\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/api-keys",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "api-keys"]
+            },
+            "description": "Create a new API key for organization"
+          }
+        }
+      ]
+    },
+    {
+      "name": "📧 Notifications",
+      "description": "Multi-channel notification system (SMS, Email, Push)",
+      "item": [
+        {
+          "name": "Send SMS Notification",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"SMS\",\n  \"recipient\": \"+1234567890\",\n  \"content\": \"Hello from Skira! Your notification is ready.\",\n  \"metadata\": {\n    \"source\": \"frontend\",\n    \"campaign\": \"user-engagement\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "notifications"]
+            },
+            "description": "Send SMS notification to user"
+          }
+        },
+        {
+          "name": "Get Notification History",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications?organizationId={{organizationId}}&page=1&limit=20&type=SMS",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "notifications"],
+              "query": [
+                {
+                  "key": "organizationId",
+                  "value": "{{organizationId}}"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "type",
+                  "value": "SMS"
+                }
+              ]
+            },
+            "description": "Get notification history with filtering"
+          }
+        }
+      ]
+    },
+    {
+      "name": "📊 Analytics",
+      "description": "Usage analytics and business intelligence",
+      "item": [
+        {
+          "name": "Get Usage Analytics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/analytics/usage?organizationId={{organizationId}}&startDate=2025-01-01&endDate=2025-12-31&granularity=day",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "analytics", "usage"],
+              "query": [
+                {
+                  "key": "organizationId",
+                  "value": "{{organizationId}}"
+                },
+                {
+                  "key": "startDate",
+                  "value": "2025-01-01"
+                },
+                {
+                  "key": "endDate",
+                  "value": "2025-12-31"
+                },
+                {
+                  "key": "granularity",
+                  "value": "day"
+                }
+              ]
+            },
+            "description": "Get detailed usage analytics for organization"
+          }
+        },
+        {
+          "name": "Get Real-time Metrics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/analytics/metrics/realtime?organizationId={{organizationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "analytics", "metrics", "realtime"],
+              "query": [
+                {
+                  "key": "organizationId",
+                  "value": "{{organizationId}}"
+                }
+              ]
+            },
+            "description": "Get real-time system metrics and KPIs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "💳 Enterprise Payments",
+      "description": "Enterprise payment system with multi-provider support",
+      "item": [
+        {
+          "name": "Get Payment Configuration",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/enterprise/payments/config?organizationId={{organizationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "enterprise", "payments", "config"],
+              "query": [
+                {
+                  "key": "organizationId",
+                  "value": "{{organizationId}}"
+                }
+              ]
+            },
+            "description": "Get payment provider configuration for organization"
+          }
+        },
+        {
+          "name": "Setup Razorpay Provider",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"organizationId\": \"{{organizationId}}\",\n  \"provider\": \"razorpay\",\n  \"config\": {\n    \"keyId\": \"rzp_test_1234567890\",\n    \"keySecret\": \"your_razorpay_secret\",\n    \"webhookSecret\": \"your_webhook_secret\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/enterprise/payments/setup",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "enterprise", "payments", "setup"]
+            },
+            "description": "Configure Razorpay payment provider"
+          }
+        },
+        {
+          "name": "Create Subscription",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"organizationId\": \"{{organizationId}}\",\n  \"planId\": \"plan_enterprise_pro\",\n  \"customerData\": {\n    \"name\": \"John Doe\",\n    \"email\": \"john.doe@enterprise.com\",\n    \"phone\": \"+919876543210\",\n    \"address\": {\n      \"line1\": \"123 Business Street\",\n      \"city\": \"Mumbai\",\n      \"state\": \"Maharashtra\",\n      \"postal_code\": \"400001\",\n      \"country\": \"IN\"\n    }\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/enterprise/payments/subscriptions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "enterprise", "payments", "subscriptions"]
+            },
+            "description": "Create enterprise subscription"
+          }
+        },
+        {
+          "name": "Get Payment Analytics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/enterprise/payments/analytics?organizationId={{organizationId}}&startDate=2025-01-01T00:00:00Z&endDate=2025-12-31T23:59:59Z",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "enterprise", "payments", "analytics"],
+              "query": [
+                {
+                  "key": "organizationId",
+                  "value": "{{organizationId}}"
+                },
+                {
+                  "key": "startDate",
+                  "value": "2025-01-01T00:00:00Z"
+                },
+                {
+                  "key": "endDate",
+                  "value": "2025-12-31T23:59:59Z"
+                }
+              ]
+            },
+            "description": "Get comprehensive payment analytics"
+          }
+        },
+        {
+          "name": "Check Provider Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/enterprise/payments/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "enterprise", "payments", "health"]
+            },
+            "description": "Check health status of all payment providers"
+          }
+        }
+      ]
+    },
+    {
+      "name": "📋 SMS Templates",
+      "description": "SMS template management and messaging",
+      "item": [
+        {
+          "name": "List SMS Templates",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sms-templates?organizationId={{organizationId}}&page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "sms-templates"],
+              "query": [
+                {
+                  "key": "organizationId",
+                  "value": "{{organizationId}}"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Get all SMS templates for organization"
+          }
+        },
+        {
+          "name": "Send Template SMS",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateName\": \"OTP Login Template\",\n  \"mobile\": \"+1234567890\",\n  \"variables\": [\n    {\n      \"key\": \"otp\",\n      \"value\": \"123456\",\n      \"type\": \"otp\"\n    }\n  ],\n  \"organizationId\": \"{{organizationId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sms-templates/send",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "sms-templates", "send"]
+            },
+            "description": "Send SMS using template with variables"
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔒 Security",
+      "description": "Security monitoring and audit logs",
+      "item": [
+        {
+          "name": "Get Security Analytics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/security/analytics?organizationId={{organizationId}}&timeRange=24h",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "security", "analytics"],
+              "query": [
+                {
+                  "key": "organizationId",
+                  "value": "{{organizationId}}"
+                },
+                {
+                  "key": "timeRange",
+                  "value": "24h"
+                }
+              ]
+            },
+            "description": "Get security analytics and threat detection data"
+          }
+        },
+        {
+          "name": "Get Audit Logs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/security/audit-logs?organizationId={{organizationId}}&page=1&limit=50&eventType=LOGIN",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "security", "audit-logs"],
+              "query": [
+                {
+                  "key": "organizationId",
+                  "value": "{{organizationId}}"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "50"
+                },
+                {
+                  "key": "eventType",
+                  "value": "LOGIN"
+                }
+              ]
+            },
+            "description": "Get security audit logs with filtering"
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔗 Webhooks",
+      "description": "Webhook management for external integrations",
+      "item": [
+        {
+          "name": "List Webhooks",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/webhooks?organizationId={{organizationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "webhooks"],
+              "query": [
+                {
+                  "key": "organizationId",
+                  "value": "{{organizationId}}"
+                }
+              ]
+            },
+            "description": "Get all webhooks for organization"
+          }
+        },
+        {
+          "name": "Create Webhook",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://your-app.com/webhooks/skira\",\n  \"events\": [\"user.created\", \"notification.sent\", \"payment.completed\"],\n  \"description\": \"Frontend application webhook\",\n  \"organizationId\": \"{{organizationId}}\",\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/webhooks",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "webhooks"]
+            },
+            "description": "Create webhook for receiving event notifications"
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔄 Workflows",
+      "description": "Automation workflows and process management",
+      "item": [
+        {
+          "name": "List Workflows",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/workflows?organizationId={{organizationId}}&page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "workflows"],
+              "query": [
+                {
+                  "key": "organizationId",
+                  "value": "{{organizationId}}"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Get automation workflows for organization"
+          }
+        }
+      ]
+    },
+    {
+      "name": "⚡ System Health",
+      "description": "System health and monitoring endpoints",
+      "item": [
+        {
+          "name": "Health Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('System is healthy', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    ",
+                  "    const responseJson = pm.response.json();",
+                  "    pm.expect(responseJson.status).to.equal('ok');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            },
+            "description": "Basic health check endpoint"
+          }
+        },
+        {
+          "name": "API Information",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", ""]
+            },
+            "description": "Get API version and available endpoints"
+          }
+        }
+      ]
+    }
+  ]
+}

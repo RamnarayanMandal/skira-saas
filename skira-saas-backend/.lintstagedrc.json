@@ -1,0 +1,4 @@
+{
+  "*.{js,ts,tsx,jsx}": ["bunx eslint --fix", "bunx prettier --write"],
+  "*.{json,md,yml,yaml}": ["bunx prettier --write"]
+}

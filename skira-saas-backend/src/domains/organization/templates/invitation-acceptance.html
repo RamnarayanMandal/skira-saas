@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Accept Invitation - {{ORGANIZATION_NAME}}</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      line-height: 1.6;
+      color: #333;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 20px;
+      background-color: #f5f5f5;
+    }
+    .container {
+      background: white;
+      border-radius: 8px;
+      padding: 40px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    .logo {
+      font-size: 24px;
+      font-weight: bold;
+      color: #2563eb;
+      margin-bottom: 10px;
+    }
+    .invitation-info {
+      background: #f8fafc;
+      padding: 20px;
+      border-radius: 6px;
+      margin-bottom: 30px;
+    }
+    .form-group {
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: 500;
+    }
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+    input[type="text"]:focus, input[type="password"]:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+    .btn {
+      background: #2563eb;
+      color: white;
+      padding: 12px 24px;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 10px;
+    }
+    .btn:hover {
+      background: #1d4ed8;
+    }
+    .btn:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+    }
+    .error {
+      color: #dc2626;
+      font-size: 14px;
+      margin-top: 5px;
+    }
+    .success {
+      color: #059669;
+      font-size: 14px;
+      margin-top: 5px;
+    }
+    .footer {
+      text-align: center;
+      margin-top: 30px;
+      color: #6b7280;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="logo">🎉 Skira</div>
+      <h1>Accept Invitation</h1>
+    </div>
+    
+    <div class="invitation-info">
+      <h3>You're invited to join <strong>{{ORGANIZATION_NAME}}</strong></h3>
+      <p><strong>Invited by:</strong> {{INVITER_NAME}}</p>
+      <p><strong>Your email:</strong> {{INVITATION_EMAIL}}</p>
+      <p><strong>Role:</strong> {{INVITATION_ROLE}}</p>
+      <p><strong>Expires:</strong> {{EXPIRES_AT}}</p>
+    </div>
+
+    <form id="acceptForm">
+      <div class="form-group">
+        <label for="fullName">Full Name *</label>
+        <input type="text" id="fullName" name="fullName" required>
+        <div id="fullNameError" class="error"></div>
+      </div>
+
+      <div class="form-group">
+        <label for="mobile">Mobile Number (Optional)</label>
+        <input type="text" id="mobile" name="mobile" placeholder="+1234567890">
+        <div id="mobileError" class="error"></div>
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password (Optional - for new accounts)</label>
+        <input type="password" id="password" name="password" placeholder="Leave empty for auto-generated password">
+        <div id="passwordError" class="error"></div>
+      </div>
+
+      <button type="submit" class="btn" id="submitBtn">Accept Invitation</button>
+      <div id="formError" class="error"></div>
+      <div id="formSuccess" class="success"></div>
+    </form>
+
+    <div class="footer">
+      <p>This invitation was sent by Skira Enterprise Platform</p>
+      <p>If you didn't expect this invitation, you can safely ignore this page.</p>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('acceptForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      
+      const submitBtn = document.getElementById('submitBtn');
+      const formError = document.getElementById('formError');
+      const formSuccess = document.getElementById('formSuccess');
+      
+      // Clear previous errors
+      formError.textContent = '';
+      formSuccess.textContent = '';
+      document.querySelectorAll('.error').forEach(el => el.textContent = '');
+      
+      // Disable submit button
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Processing...';
+      
+      try {
+        const formData = new FormData(this);
+        const userData = {
+          fullName: formData.get('fullName'),
+          mobile: formData.get('mobile') || undefined,
+          password: formData.get('password') || undefined
+        };
+        
+        const response = await fetch('/api/v1/organization-invitations/{{INVITATION_TOKEN}}/accept', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ userData })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+          formSuccess.textContent = 'Invitation accepted successfully! You can now log in to your account.';
+          this.reset();
+        } else {
+          formError.textContent = result.message || 'Failed to accept invitation';
+        }
+      } catch (error) {
+        formError.textContent = 'An error occurred. Please try again.';
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Accept Invitation';
+      }
+    });
+  </script>
+</body>
+</html>

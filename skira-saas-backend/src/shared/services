@@ -1,0 +1,480 @@
+/**
+ * @fileoverview Database-Only Template Manager Service
+ * @description Simplified template management that works entirely with database storage
+ * @author Skira Team
+ */
+
+import { PrismaClient, NotificationType, TemplateCategory } from '@prisma/client';
+import { externalLogger } from '../lib/logger';
+
+export interface TemplateVariable {
+  key: string;
+  name: string;
+  type: 'string' | 'number' | 'email' | 'phone' | 'url' | 'date' | 'boolean';
+  required: boolean;
+  description: string;
+  example: string;
+  validation?: {
+    pattern?: string;
+    minLength?: number;
+    maxLength?: number;
+    allowedValues?: string[];
+    numericRange?: { min: number; max: number };
+  };
+}
+
+export interface TemplateData {
+  id?: string;
+  name: string;
+  type: NotificationType;
+  category: TemplateCategory;
+  subject?: string;
+  content: string;
+  variables: TemplateVariable[];
+  isActive?: boolean;
+  version?: number;
+  organizationId?: string;
+  teamId?: string;
+  createdBy?: string;
+}
+
+export interface TemplateValidationResult {
+  isValid: boolean;
+  errors: string[];
+  warnings: string[];
+}
+
+/**
+ * Database-Only Template Manager Service
+ */
+export class DatabaseTemplateManager {
+  private readonly prisma: PrismaClient;
+  private readonly logger = externalLogger;
+
+  constructor() {
+    this.prisma = new PrismaClient({
+      log: ['error'], // Only log errors, disable query logging
+    });
+  }
+
+  /**
+   * Create a new template in database
+   */
+  async createTemplate(templateData: TemplateData): Promise<any> {
+    try {
+      // For templates created without a user context, we'll need to find or create a system user
+      let createdBy: string;
+
+      // Try to find a system user or the first available user
+      const systemUser = await this.prisma.user.findFirst({
+        where: {
+          OR: [
+            { email: 'system@template.com' },
+            { email: { not: null } },
+          ],
+        },
+      });
+
+      if (systemUser) {
+        createdBy = systemUser.id;
+      } else {
+        // Create a system user if none exists
+        try {
+          const newSystemUser = await this.prisma.user.create({
+            data: {
+              email: 'system@template.com',
+              fullName: 'Template System',
+              authMethod: 'OTP',
+              isActive: true,
+              role: 'ADMIN',
+            },
+          });
+          createdBy = newSystemUser.id;
+        } catch {
+          this.logger.warn('Could not create system user, using first available user');
+          // If we can't create a system user, find any existing user
+          const anyUser = await this.prisma.user.findFirst();
+          if (anyUser) {
+            createdBy = anyUser.id;
+          } else {
+            throw new Error('No users found in database. Please create at least one user before creating templates.');
+          }
+        }
+      }
+
+      const template = await this.prisma.notificationTemplate.create({
+        data: {
+          name: templateData.name,
+          type: templateData.type,
+          category: templateData.category,
+          subject: templateData.subject,
+          content: templateData.content,
+          variables: templateData.variables as any,
+          isActive: templateData.isActive ?? true,
+          version: templateData.version ?? 1,
+          organizationId: templateData.organizationId,
+          teamId: templateData.teamId,
+          createdBy: createdBy,
+        },
+      });
+
+      this.logger.info(`Template created: ${template.name} (${template.id})`);
+      return template;
+    } catch (error) {
+      this.logger.error('Error creating template:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get template by ID
+   */
+  async getTemplateById(templateId: string): Promise<any> {
+    try {
+      const template = await this.prisma.notificationTemplate.findUnique({
+        where: { id: templateId },
+      });
+
+      return template;
+    } catch (error) {
+      this.logger.error('Error getting template by ID:', error);
+      return null;
+    }
+  }
+
+  /**
+   * Get template by name and type
+   */
+  async getTemplateByName(name: string, type?: NotificationType): Promise<any> {
+    try {
+      const template = await this.prisma.notificationTemplate.findFirst({
+        where: {
+          name,
+          ...(type && { type }),
+          isActive: true,
+        },
+      });
+
+      return template;
+    } catch (error) {
+      this.logger.error('Error getting template by name:', error);
+      return null;
+    }
+  }
+
+  /**
+   * List templates with filters
+   */
+  async listTemplates(filters: {
+    type?: NotificationType;
+    category?: TemplateCategory;
+    organizationId?: string;
+    teamId?: string;
+    isActive?: boolean;
+  } = {}): Promise<any[]> {
+    try {
+      const templates = await this.prisma.notificationTemplate.findMany({
+        where: {
+          ...filters,
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+
+      return templates;
+    } catch (error) {
+      this.logger.error('Error listing templates:', error);
+      return [];
+    }
+  }
+
+  /**
+   * Update template
+   */
+  async updateTemplate(templateId: string, updates: Partial<TemplateData>): Promise<any> {
+    try {
+      const template = await this.prisma.notificationTemplate.update({
+        where: { id: templateId },
+        data: {
+          ...(updates.name && { name: updates.name }),
+          ...(updates.type && { type: updates.type }),
+          ...(updates.category && { category: updates.category }),
+          ...(updates.subject !== undefined && { subject: updates.subject }),
+          ...(updates.content && { content: updates.content }),
+          ...(updates.variables && { variables: updates.variables as any }),
+          ...(updates.isActive !== undefined && { isActive: updates.isActive }),
+          ...(updates.organizationId !== undefined && { organizationId: updates.organizationId }),
+          ...(updates.teamId !== undefined && { teamId: updates.teamId }),
+          version: { increment: 1 },
+          updatedAt: new Date(),
+        },
+      });
+
+      this.logger.info(`Template updated: ${template.name} (${template.id})`);
+      return template;
+    } catch (error) {
+      this.logger.error('Error updating template:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Delete template (soft delete by setting isActive to false)
+   */
+  async deleteTemplate(templateId: string): Promise<boolean> {
+    try {
+      await this.prisma.notificationTemplate.update({
+        where: { id: templateId },
+        data: {
+          isActive: false,
+          updatedAt: new Date(),
+        },
+      });
+
+      this.logger.info(`Template deleted: ${templateId}`);
+      return true;
+    } catch (error) {
+      this.logger.error('Error deleting template:', error);
+      return false;
+    }
+  }
+
+  /**
+   * Validate template variables against provided values
+   */
+  validateTemplateVariables(template: any, variables: Record<string, string>): TemplateValidationResult {
+    const result: TemplateValidationResult = {
+      isValid: true,
+      errors: [],
+      warnings: [],
+    };
+
+    if (!template.variables || !Array.isArray(template.variables)) {
+      result.warnings.push('Template has no variables defined');
+      return result;
+    }
+
+    // Check each template variable
+    for (const templateVar of template.variables) {
+      const validationResult = this.validateSingleVariable(templateVar, variables[templateVar.key]);
+
+      if (!validationResult.isValid) {
+        result.isValid = false;
+        result.errors.push(...validationResult.errors);
+      }
+
+      result.warnings.push(...validationResult.warnings);
+    }
+
+    return result;
+  }
+
+  /**
+   * Validate a single template variable
+   */
+  private validateSingleVariable(templateVar: any, value: string): TemplateValidationResult {
+    const result: TemplateValidationResult = {
+      isValid: true,
+      errors: [],
+      warnings: [],
+    };
+
+    // Check if required variable is provided
+    if (templateVar.required && (!value || value.trim() === '')) {
+      result.isValid = false;
+      result.errors.push(`Required variable '${templateVar.key}' is missing or empty`);
+      return result;
+    }
+
+    // Skip further validation if value is not provided and not required
+    if (!value) {return result;}
+
+    // Type validation
+    const typeValidation = this.validateVariableType(templateVar, value);
+    if (!typeValidation.isValid) {
+      result.isValid = false;
+      result.errors.push(...typeValidation.errors);
+    }
+
+    // Custom validation rules
+    const customValidation = this.validateCustomRules(templateVar, value);
+    if (!customValidation.isValid) {
+      result.isValid = false;
+      result.errors.push(...customValidation.errors);
+    }
+
+    return result;
+  }
+
+  /**
+   * Validate variable type
+   */
+  private validateVariableType(templateVar: any, value: string): TemplateValidationResult {
+    const result: TemplateValidationResult = { isValid: true, errors: [], warnings: [] };
+
+    switch (templateVar.type) {
+      case 'email':
+        if (!this.isValidEmail(value)) {
+          result.isValid = false;
+          result.errors.push(`Variable '${templateVar.key}' must be a valid email address`);
+        }
+        break;
+      case 'phone':
+        if (!this.isValidPhone(value)) {
+          result.isValid = false;
+          result.errors.push(`Variable '${templateVar.key}' must be a valid phone number`);
+        }
+        break;
+      case 'url':
+        if (!this.isValidUrl(value)) {
+          result.isValid = false;
+          result.errors.push(`Variable '${templateVar.key}' must be a valid URL`);
+        }
+        break;
+      case 'number':
+        if (isNaN(Number(value))) {
+          result.isValid = false;
+          result.errors.push(`Variable '${templateVar.key}' must be a valid number`);
+        }
+        break;
+    }
+
+    return result;
+  }
+
+  /**
+   * Validate custom rules
+   */
+  private validateCustomRules(templateVar: any, value: string): TemplateValidationResult {
+    const result: TemplateValidationResult = { isValid: true, errors: [], warnings: [] };
+    const validation = templateVar.validation;
+
+    if (!validation) {return result;}
+
+    // Pattern validation
+    if (validation.pattern && !new RegExp(validation.pattern).test(value)) {
+      result.isValid = false;
+      result.errors.push(`Variable '${templateVar.key}' does not match required pattern`);
+    }
+
+    // Length validation
+    if (validation.minLength && value.length < validation.minLength) {
+      result.isValid = false;
+      result.errors.push(`Variable '${templateVar.key}' is too short (minimum ${validation.minLength} characters)`);
+    }
+
+    if (validation.maxLength && value.length > validation.maxLength) {
+      result.isValid = false;
+      result.errors.push(`Variable '${templateVar.key}' is too long (maximum ${validation.maxLength} characters)`);
+    }
+
+    // Allowed values validation
+    if (validation.allowedValues && !validation.allowedValues.includes(value)) {
+      result.isValid = false;
+      result.errors.push(`Variable '${templateVar.key}' must be one of: ${validation.allowedValues.join(', ')}`);
+    }
+
+    // Numeric range validation
+    if (validation.numericRange && templateVar.type === 'number') {
+      const numValue = Number(value);
+      if (numValue < validation.numericRange.min || numValue > validation.numericRange.max) {
+        result.isValid = false;
+        result.errors.push(`Variable '${templateVar.key}' must be between ${validation.numericRange.min} and ${validation.numericRange.max}`);
+      }
+    }
+
+    return result;
+  }
+
+  /**
+   * Replace variables in template content
+   */
+  replaceVariables(content: string, variables: Record<string, string>): string {
+    let processedContent = content;
+
+    Object.entries(variables).forEach(([key, value]) => {
+      const placeholder = new RegExp(`\\{\\{?${key}\\}?\\}`, 'g');
+      processedContent = processedContent.replace(placeholder, value);
+    });
+
+    return processedContent;
+  }
+
+  /**
+   * Get template statistics
+   */
+  async getTemplateStats(templateId: string, days: number = 30): Promise<any> {
+    try {
+      const startDate = new Date();
+      startDate.setDate(startDate.getDate() - days);
+
+      const notifications = await this.prisma.notification.findMany({
+        where: {
+          templateId,
+          createdAt: { gte: startDate },
+        },
+      });
+
+      const totalSent = notifications.length;
+      const successfulSent = notifications.filter(n => n.status === 'SENT').length;
+      const failedSent = notifications.filter(n => n.status === 'FAILED').length;
+
+      return {
+        templateId,
+        totalSent,
+        successfulSent,
+        failedSent,
+        successRate: totalSent > 0 ? (successfulSent / totalSent) * 100 : 0,
+        lastUsed: notifications.length > 0 ? notifications[0].createdAt : null,
+        period: `${days} days`,
+      };
+    } catch (error) {
+      this.logger.error('Error getting template stats:', error);
+      return {
+        templateId,
+        totalSent: 0,
+        successfulSent: 0,
+        failedSent: 0,
+        successRate: 0,
+        lastUsed: null,
+        period: `${days} days`,
+      };
+    }
+  }
+
+  /**
+   * Email validation
+   */
+  private isValidEmail(email: string): boolean {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  }
+
+  /**
+   * Phone validation
+   */
+  private isValidPhone(phone: string): boolean {
+    const phoneRegex = /^\+?[\d\s\-()]{10,}$/;
+    return phoneRegex.test(phone);
+  }
+
+  /**
+   * URL validation
+   */
+  private isValidUrl(url: string): boolean {
+    try {
+      new URL(url);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Disconnect from database
+   */
+  async disconnect(): Promise<void> {
+    await this.prisma.$disconnect();
+  }
+}
+
+export default DatabaseTemplateManager;

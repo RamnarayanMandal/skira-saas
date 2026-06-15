@@ -1,0 +1,1804 @@
+{
+  "info": {
+    "name": "Skira Enterprise Backend API",
+    "description": "Complete API collection for frontend integration with Skira Enterprise Backend. Includes all authentication, organization management, payment, notification, and analytics endpoints.",
+    "version": "2.0.0",
+    "_postman_id": "skira-enterprise-api-v2",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://devapi.skaira.tech/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refreshToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "organizationId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "🔐 Authentication",
+      "description": "User authentication endpoints with OTP-based verification",
+      "item": [
+        {
+          "name": "Generate OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Client-Version",
+                "value": "1.0.0"
+              },
+              {
+                "key": "X-Device-Fingerprint",
+                "value": "{{$randomUUID}}"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$randomUUID}}"
+              },
+              {
+                "key": "X-Timestamp",
+                "value": "{{$isoTimestamp}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mobileNumber\": \"+919876543210\",\n  \"fullName\": \"John Doe\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/otp/generate",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "otp", "generate"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    console.log('OTP generated successfully');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Client-Version",
+                "value": "1.0.0"
+              },
+              {
+                "key": "X-Device-Fingerprint",
+                "value": "{{$randomUUID}}"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$randomUUID}}"
+              },
+              {
+                "key": "X-Timestamp",
+                "value": "{{$isoTimestamp}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mobileNumber\": \"+919876543210\",\n  \"otp\": \"123456\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/otp/verify",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "otp", "verify"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const responseJson = pm.response.json();",
+                  "    if (responseJson.data && responseJson.data.tokens) {",
+                  "        pm.collectionVariables.set('accessToken', responseJson.data.tokens.accessToken);",
+                  "        pm.collectionVariables.set('refreshToken', responseJson.data.tokens.refreshToken);",
+                  "        pm.collectionVariables.set('userId', responseJson.data.user.id);",
+                  "        console.log('Tokens saved successfully');",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/refresh",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "refresh"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const responseJson = pm.response.json();",
+                  "    if (responseJson.data && responseJson.data.accessToken) {",
+                  "        pm.collectionVariables.set('accessToken', responseJson.data.accessToken);",
+                  "        console.log('Access token refreshed successfully');",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "logout"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('accessToken', '');",
+                  "    pm.collectionVariables.set('refreshToken', '');",
+                  "    console.log('Logged out successfully');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "👤 User Management",
+      "description": "User profile and account management endpoints",
+      "item": [
+        {
+          "name": "Get User Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "profile"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update User Profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"John Doe Updated\",\n  \"email\": \"john.doe@example.com\",\n  \"bio\": \"Updated bio\",\n  \"avatarUrl\": \"https://example.com/avatar.jpg\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "profile"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🏢 Organizations",
+      "description": "Organization management and member operations",
+      "item": [
+        {
+          "name": "List Organizations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/organizations",
+              "host": ["{{baseUrl}}"],
+              "path": ["organizations"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const responseJson = pm.response.json();",
+                  "    if (responseJson.data && responseJson.data.length > 0) {",
+                  "        pm.collectionVariables.set('organizationId', responseJson.data[0].id);",
+                  "        console.log('Organization ID saved:', responseJson.data[0].id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Organization",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"My Enterprise\",\n  \"slug\": \"my-enterprise\",\n  \"description\": \"An enterprise organization\",\n  \"website\": \"https://example.com\",\n  \"logoUrl\": \"https://example.com/logo.png\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/organizations",
+              "host": ["{{baseUrl}}"],
+              "path": ["organizations"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const responseJson = pm.response.json();",
+                  "    if (responseJson.data && responseJson.data.id) {",
+                  "        pm.collectionVariables.set('organizationId', responseJson.data.id);",
+                  "        console.log('New organization ID saved:', responseJson.data.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Organization Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/organizations/{{organizationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["organizations", "{{organizationId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Organization",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Enterprise Name\",\n  \"description\": \"Updated description\",\n  \"website\": \"https://updated.example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/organizations/{{organizationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["organizations", "{{organizationId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Organization Members",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/organizations/{{organizationId}}/members",
+              "host": ["{{baseUrl}}"],
+              "path": ["organizations", "{{organizationId}}", "members"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add Organization Member",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"member@example.com\",\n  \"role\": \"member\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/organizations/{{organizationId}}/members",
+              "host": ["{{baseUrl}}"],
+              "path": ["organizations", "{{organizationId}}", "members"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Organization Settings",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"billing\": {\n    \"planId\": \"enterprise\",\n    \"paymentMethod\": \"card\"\n  },\n  \"security\": {\n    \"requireMFA\": true,\n    \"allowedDomains\": [\"example.com\"]\n  },\n  \"notifications\": {\n    \"emailNotifications\": true,\n    \"smsNotifications\": false\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/organizations/{{organizationId}}/settings",
+              "host": ["{{baseUrl}}"],
+              "path": ["organizations", "{{organizationId}}", "settings"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Organization Analytics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/organizations/{{organizationId}}/analytics",
+              "host": ["{{baseUrl}}"],
+              "path": ["organizations", "{{organizationId}}", "analytics"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🔑 API Keys",
+      "description": "API key management for programmatic access",
+      "item": [
+        {
+          "name": "List API Keys",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api-keys?limit=10&status=active",
+              "host": ["{{baseUrl}}"],
+              "path": ["api-keys"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "status",
+                  "value": "active"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create API Key",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Frontend Integration Key\",\n  \"description\": \"API key for frontend application\",\n  \"scopes\": [\"read:users\", \"write:notifications\", \"read:organizations\"],\n  \"expiresIn\": \"1y\",\n  \"ipWhitelist\": [\"192.168.1.0/24\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api-keys",
+              "host": ["{{baseUrl}}"],
+              "path": ["api-keys"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get API Key Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api-keys/:keyId",
+              "host": ["{{baseUrl}}"],
+              "path": ["api-keys", ":keyId"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update API Key",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Frontend Key\",\n  \"description\": \"Updated description\",\n  \"scopes\": [\"read:users\", \"write:notifications\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api-keys/:keyId",
+              "host": ["{{baseUrl}}"],
+              "path": ["api-keys", ":keyId"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Regenerate API Key",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api-keys/:keyId/regenerate",
+              "host": ["{{baseUrl}}"],
+              "path": ["api-keys", ":keyId", "regenerate"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete API Key",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api-keys/:keyId",
+              "host": ["{{baseUrl}}"],
+              "path": ["api-keys", ":keyId"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "💳 Enterprise Payments",
+      "description": "Centralized payment system supporting multiple providers",
+      "item": [
+        {
+          "name": "Get Payment Configuration",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/enterprise/payments/config",
+              "host": ["{{baseUrl}}"],
+              "path": ["enterprise", "payments", "config"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup Payment Provider",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"provider\": \"razorpay\",\n  \"config\": {\n    \"keyId\": \"rzp_test_xxxxxxxx\",\n    \"keySecret\": \"xxxxxxxxxxxxxxxx\",\n    \"webhookSecret\": \"webhook_secret_key\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/enterprise/payments/setup",
+              "host": ["{{baseUrl}}"],
+              "path": ["enterprise", "payments", "setup"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Supported Providers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/enterprise/payments/providers",
+              "host": ["{{baseUrl}}"],
+              "path": ["enterprise", "payments", "providers"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Subscription",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"planId\": \"enterprise_monthly\",\n  \"customerData\": {\n    \"name\": \"John Doe\",\n    \"email\": \"john@example.com\",\n    \"phone\": \"+919876543210\",\n    \"address\": {\n      \"line1\": \"123 Main St\",\n      \"city\": \"Mumbai\",\n      \"state\": \"Maharashtra\",\n      \"postal_code\": \"400001\",\n      \"country\": \"IN\"\n    }\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/enterprise/payments/subscriptions",
+              "host": ["{{baseUrl}}"],
+              "path": ["enterprise", "payments", "subscriptions"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Subscription",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"planId\": \"enterprise_yearly\",\n  \"metadata\": {\n    \"upgrade_reason\": \"better_pricing\"\n  },\n  \"notes\": {\n    \"upgraded_by\": \"admin\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/enterprise/payments/subscriptions/:subscriptionId",
+              "host": ["{{baseUrl}}"],
+              "path": ["enterprise", "payments", "subscriptions", ":subscriptionId"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cancel Subscription",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cancelAtPeriodEnd\": true,\n  \"reason\": \"Switching to different plan\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/enterprise/payments/subscriptions/:subscriptionId/cancel",
+              "host": ["{{baseUrl}}"],
+              "path": ["enterprise", "payments", "subscriptions", ":subscriptionId", "cancel"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Payment Analytics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/enterprise/payments/analytics?startDate=2024-01-01T00:00:00Z&endDate=2024-12-31T23:59:59Z&provider=razorpay",
+              "host": ["{{baseUrl}}"],
+              "path": ["enterprise", "payments", "analytics"],
+              "query": [
+                {
+                  "key": "startDate",
+                  "value": "2024-01-01T00:00:00Z"
+                },
+                {
+                  "key": "endDate",
+                  "value": "2024-12-31T23:59:59Z"
+                },
+                {
+                  "key": "provider",
+                  "value": "razorpay"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Payment Health Check",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/enterprise/payments/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["enterprise", "payments", "health"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Migrate Subscription",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/enterprise/payments/migrate/:subscriptionId",
+              "host": ["{{baseUrl}}"],
+              "path": ["enterprise", "payments", "migrate", ":subscriptionId"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "📧 Notifications",
+      "description": "Multi-channel notification system (SMS, Email, Push)",
+      "item": [
+        {
+          "name": "Send Notification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"sms\",\n  \"recipient\": \"+919876543210\",\n  \"templateId\": \"welcome_template\",\n  \"data\": {\n    \"userName\": \"John Doe\",\n    \"companyName\": \"My Enterprise\"\n  },\n  \"priority\": \"high\",\n  \"scheduledAt\": \"2024-12-25T10:00:00Z\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/notifications",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Notification History",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/notifications?limit=20&type=sms&status=delivered&page=1",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "type",
+                  "value": "sms"
+                },
+                {
+                  "key": "status",
+                  "value": "delivered"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Notification Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/:notificationId",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications", ":notificationId"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cancel Scheduled Notification",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/:notificationId",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications", ":notificationId"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "📝 SMS Templates",
+      "description": "SMS template management and direct messaging",
+      "item": [
+        {
+          "name": "List SMS Templates",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sms-templates?category=marketing&status=active",
+              "host": ["{{baseUrl}}"],
+              "path": ["sms-templates"],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "marketing"
+                },
+                {
+                  "key": "status",
+                  "value": "active"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create SMS Template",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Welcome Message\",\n  \"content\": \"Welcome {{userName}} to {{companyName}}! Your account is now active.\",\n  \"category\": \"onboarding\",\n  \"variables\": [\"userName\", \"companyName\"],\n  \"description\": \"Welcome message for new users\",\n  \"tags\": [\"welcome\", \"onboarding\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sms-templates",
+              "host": ["{{baseUrl}}"],
+              "path": ["sms-templates"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get SMS Template",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sms-templates/:templateId",
+              "host": ["{{baseUrl}}"],
+              "path": ["sms-templates", ":templateId"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update SMS Template",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Welcome Message\",\n  \"content\": \"Hello {{userName}}! Welcome to {{companyName}}. Get started now!\",\n  \"category\": \"onboarding\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sms-templates/:templateId",
+              "host": ["{{baseUrl}}"],
+              "path": ["sms-templates", ":templateId"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete SMS Template",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sms-templates/:templateId",
+              "host": ["{{baseUrl}}"],
+              "path": ["sms-templates", ":templateId"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Send Direct SMS",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateId\": \"welcome_template_id\",\n  \"recipient\": \"+919876543210\",\n  \"variables\": {\n    \"userName\": \"John Doe\",\n    \"companyName\": \"My Enterprise\"\n  },\n  \"priority\": \"high\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sms-templates/send",
+              "host": ["{{baseUrl}}"],
+              "path": ["sms-templates", "send"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "📊 Analytics",
+      "description": "Usage analytics and real-time metrics",
+      "item": [
+        {
+          "name": "Get Usage Analytics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/analytics/usage?period=30d&metric=api_calls,sms_sent,users_active",
+              "host": ["{{baseUrl}}"],
+              "path": ["analytics", "usage"],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "30d"
+                },
+                {
+                  "key": "metric",
+                  "value": "api_calls,sms_sent,users_active"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Real-time Metrics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/analytics/metrics/realtime",
+              "host": ["{{baseUrl}}"],
+              "path": ["analytics", "metrics", "realtime"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get API Usage Statistics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/analytics/api-usage?startDate=2024-01-01&endDate=2024-12-31&groupBy=endpoint",
+              "host": ["{{baseUrl}}"],
+              "path": ["analytics", "api-usage"],
+              "query": [
+                {
+                  "key": "startDate",
+                  "value": "2024-01-01"
+                },
+                {
+                  "key": "endDate",
+                  "value": "2024-12-31"
+                },
+                {
+                  "key": "groupBy",
+                  "value": "endpoint"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🔒 Security",
+      "description": "Security monitoring and event management",
+      "item": [
+        {
+          "name": "Get Security Events",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/security/events?severity=high&limit=50",
+              "host": ["{{baseUrl}}"],
+              "path": ["security", "events"],
+              "query": [
+                {
+                  "key": "severity",
+                  "value": "high"
+                },
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Security Analytics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/security/analytics",
+              "host": ["{{baseUrl}}"],
+              "path": ["security", "analytics"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Blocked IPs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/security/blocked-ips",
+              "host": ["{{baseUrl}}"],
+              "path": ["security", "blocked-ips"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Block IP Address",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ipAddress\": \"192.168.1.100\",\n  \"reason\": \"Suspicious activity detected\",\n  \"duration\": \"24h\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/security/block-ip",
+              "host": ["{{baseUrl}}"],
+              "path": ["security", "block-ip"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Unblock IP Address",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ipAddress\": \"192.168.1.100\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/security/unblock-ip",
+              "host": ["{{baseUrl}}"],
+              "path": ["security", "unblock-ip"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🔗 Webhooks",
+      "description": "Webhook management for external integrations",
+      "item": [
+        {
+          "name": "List Webhooks",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/webhooks?status=active&event=payment.success",
+              "host": ["{{baseUrl}}"],
+              "path": ["webhooks"],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "active"
+                },
+                {
+                  "key": "event",
+                  "value": "payment.success"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Webhook",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://your-app.com/webhooks/skira\",\n  \"events\": [\"payment.success\", \"payment.failed\", \"subscription.created\"],\n  \"secret\": \"your_webhook_secret\",\n  \"description\": \"Payment notifications webhook\",\n  \"active\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/webhooks",
+              "host": ["{{baseUrl}}"],
+              "path": ["webhooks"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Webhook Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/webhooks/:webhookId",
+              "host": ["{{baseUrl}}"],
+              "path": ["webhooks", ":webhookId"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Webhook",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://updated-app.com/webhooks/skira\",\n  \"events\": [\"payment.success\", \"subscription.created\"],\n  \"active\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/webhooks/:webhookId",
+              "host": ["{{baseUrl}}"],
+              "path": ["webhooks", ":webhookId"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Webhook",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/webhooks/:webhookId",
+              "host": ["{{baseUrl}}"],
+              "path": ["webhooks", ":webhookId"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Test Webhook",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/webhooks/:webhookId/test",
+              "host": ["{{baseUrl}}"],
+              "path": ["webhooks", ":webhookId", "test"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "⚙️ Workflows",
+      "description": "Automation workflows and process management",
+      "item": [
+        {
+          "name": "List Workflows",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/workflows?status=active&category=automation",
+              "host": ["{{baseUrl}}"],
+              "path": ["workflows"],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "active"
+                },
+                {
+                  "key": "category",
+                  "value": "automation"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Workflow",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Welcome Email Sequence\",\n  \"description\": \"Automated welcome email sequence for new users\",\n  \"trigger\": {\n    \"type\": \"event\",\n    \"event\": \"user.registered\"\n  },\n  \"steps\": [\n    {\n      \"type\": \"delay\",\n      \"duration\": \"1h\"\n    },\n    {\n      \"type\": \"send_email\",\n      \"template\": \"welcome_email\",\n      \"recipient\": \"{{user.email}}\"\n    },\n    {\n      \"type\": \"delay\",\n      \"duration\": \"24h\"\n    },\n    {\n      \"type\": \"send_sms\",\n      \"template\": \"welcome_sms\",\n      \"recipient\": \"{{user.phone}}\"\n    }\n  ],\n  \"active\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/workflows",
+              "host": ["{{baseUrl}}"],
+              "path": ["workflows"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Workflow Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/workflows/:workflowId",
+              "host": ["{{baseUrl}}"],
+              "path": ["workflows", ":workflowId"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Workflow",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Welcome Sequence\",\n  \"active\": true,\n  \"steps\": [\n    {\n      \"type\": \"send_email\",\n      \"template\": \"welcome_email_v2\",\n      \"recipient\": \"{{user.email}}\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/workflows/:workflowId",
+              "host": ["{{baseUrl}}"],
+              "path": ["workflows", ":workflowId"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Workflow",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/workflows/:workflowId",
+              "host": ["{{baseUrl}}"],
+              "path": ["workflows", ":workflowId"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Execute Workflow",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": {\n    \"user\": {\n      \"id\": \"user123\",\n      \"email\": \"user@example.com\",\n      \"phone\": \"+919876543210\"\n    }\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/workflows/:workflowId/execute",
+              "host": ["{{baseUrl}}"],
+              "path": ["workflows", ":workflowId", "execute"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "💰 Subscriptions (Legacy)",
+      "description": "Legacy subscription management (use Enterprise Payments for new implementations)",
+      "item": [
+        {
+          "name": "List Subscriptions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/subscriptions?status=active&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["subscriptions"],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "active"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Subscription (Legacy)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"planId\": \"basic_monthly\",\n  \"customerEmail\": \"customer@example.com\",\n  \"customerPhone\": \"+919876543210\",\n  \"notes\": {\n    \"created_by\": \"admin\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/subscriptions",
+              "host": ["{{baseUrl}}"],
+              "path": ["subscriptions"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🚀 Onboarding",
+      "description": "Enterprise onboarding and setup workflows",
+      "item": [
+        {
+          "name": "Get Onboarding Status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/onboarding/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["onboarding", "status"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Complete Onboarding Step",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"step\": \"organization_setup\",\n  \"data\": {\n    \"organizationName\": \"My Enterprise\",\n    \"industry\": \"Technology\",\n    \"size\": \"50-100\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/onboarding/complete-step",
+              "host": ["{{baseUrl}}"],
+              "path": ["onboarding", "complete-step"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🔧 System",
+      "description": "System health and monitoring endpoints",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/../../health",
+              "host": ["{{baseUrl}}"],
+              "path": ["..", "..", "health"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API Root",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": ["{{baseUrl}}"],
+              "path": [""]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API Documentation",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/../../api-docs",
+              "host": ["{{baseUrl}}"],
+              "path": ["..", "..", "api-docs"]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Auto-generate common headers for requests",
+          "if (!pm.request.headers.has('X-Request-Id')) {",
+          "    pm.request.headers.add({",
+          "        key: 'X-Request-Id',",
+          "        value: pm.variables.replaceIn('{{$randomUUID}}');",
+          "    });",
+          "}",
+          "",
+          "if (!pm.request.headers.has('X-Timestamp')) {",
+          "    pm.request.headers.add({",
+          "        key: 'X-Timestamp',",
+          "        value: new Date().toISOString();",
+          "    });",
+          "}",
+          "",
+          "console.log('🚀 Making request to:', pm.request.url.toString());"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Global test scripts",
+          "pm.test('Response status is success', function () {",
+          "    pm.expect(pm.response.code).to.be.oneOf([200, 201, 204]);",
+          "});",
+          "",
+          "pm.test('Response time is acceptable', function () {",
+          "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+          "});",
+          "",
+          "if (pm.response.headers.has('Content-Type') && pm.response.headers.get('Content-Type').includes('application/json')) {",
+          "    pm.test('Response is valid JSON', function () {",
+          "        pm.response.to.be.json;",
+          "    });",
+          "    ",
+          "    pm.test('Response has success field', function () {",
+          "        const responseJson = pm.response.json();",
+          "        pm.expect(responseJson).to.have.property('success');",
+          "    });",
+          "}",
+          "",
+          "console.log('✅ Response:', pm.response.code, pm.response.status);"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,1035 @@
+{
+  "info": {
+    "name": "Skira Enterprise Backend API",
+    "description": "Comprehensive API collection for Skira Enterprise Backend - Authentication, Notifications, and Security",
+    "version": "2.0.0",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refreshToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "mobileNumber",
+      "value": "+1234567890",
+      "type": "string"
+    },
+    {
+      "key": "sessionId",
+      "value": "",
+      "type": "string",
+      "description": "Session ID for revocation"
+    },
+    {
+      "key": "currentSessionId",
+      "value": "",
+      "type": "string",
+      "description": "Current session ID to preserve during revoke-all"
+    },
+    {
+      "key": "deviceId",
+      "value": "",
+      "type": "string",
+      "description": "Device ID for device management operations"
+    }
+  ],
+  "item": [
+    {
+      "name": "🔑 Authentication",
+      "item": [
+        {
+          "name": "Generate OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mobileNumber\": \"{{mobileNumber}}\",\n  \"fullName\": \"John Doe\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/otp/generate",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "otp", "generate"]
+            },
+            "description": "Generate OTP for mobile number verification. Rate limited to 5 requests per 15 minutes."
+          },
+          "response": [
+            {
+              "name": "Success Response",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"mobileNumber\": \"+1234567890\",\n  \"fullName\": \"John Doe\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/auth/otp/generate",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["auth", "otp", "generate"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"success\": true,\n  \"message\": \"OTP sent successfully\",\n  \"data\": {\n    \"otpSent\": true,\n    \"expiresIn\": 600,\n    \"message\": \"OTP sent successfully to +1234567890\"\n  },\n  \"timestamp\": \"2024-01-15T10:30:00.000Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Verify OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mobileNumber\": \"{{mobileNumber}}\",\n  \"otp\": \"123456\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/otp/verify",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "otp", "verify"]
+            },
+            "description": "Verify OTP and receive JWT tokens. Rate limited to 10 requests per 15 minutes."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    if (response.data && response.data.tokens) {",
+                  "        pm.collectionVariables.set('accessToken', response.data.tokens.accessToken);",
+                  "        pm.collectionVariables.set('refreshToken', response.data.tokens.refreshToken);",
+                  "        console.log('Tokens saved to collection variables');",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Success Response",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"mobileNumber\": \"+1234567890\",\n  \"otp\": \"123456\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/auth/otp/verify",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["auth", "otp", "verify"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"success\": true,\n  \"message\": \"OTP verified successfully\",\n  \"data\": {\n    \"user\": {\n      \"id\": \"clp123abc456def789\",\n      \"mobile\": \"+1234567890\",\n      \"fullName\": \"John Doe\",\n      \"isActive\": true\n    },\n    \"tokens\": {\n      \"accessToken\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n      \"refreshToken\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n      \"expiresIn\": 900\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Auth Health Check",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "health"]
+            },
+            "description": "Check authentication service health status."
+          }
+        },
+        {
+          "name": "Auth Statistics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/stats?timeRange=24h",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "stats"],
+              "query": [
+                {
+                  "key": "timeRange",
+                  "value": "24h"
+                }
+              ]
+            },
+            "description": "Get authentication statistics and metrics. Requires authentication."
+          }
+        }
+      ]
+    },
+    {
+      "name": "👤 Users",
+      "item": [
+        {
+          "name": "Get User Profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "me"]
+            },
+            "description": "Get current user profile information. Requires authentication."
+          }
+        },
+        {
+          "name": "Update User Profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"John Smith\",\n  \"email\": \"john.smith@example.com\",\n  \"preferences\": {\n    \"notifications\": {\n      \"sms\": true,\n      \"email\": true,\n      \"push\": false\n    },\n    \"language\": \"en\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "me"]
+            },
+            "description": "Update current user profile. Requires authentication."
+          }
+        },
+        {
+          "name": "User Health Check",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "health"]
+            },
+            "description": "Check user service health status."
+          }
+        },
+        {
+          "name": "User Statistics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/stats?timeRange=7d",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "stats"],
+              "query": [
+                {
+                  "key": "timeRange",
+                  "value": "7d"
+                }
+              ]
+            },
+            "description": "Get user account statistics and analytics. Requires authentication."
+          }
+        }
+      ]
+    },
+    {
+      "name": "📨 Notifications",
+      "item": [
+        {
+          "name": "Send SMS Notification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateId\": \"otp-verification\",\n  \"type\": \"SMS\",\n  \"recipients\": [\n    {\n      \"phone\": \"{{mobileNumber}}\"\n    }\n  ],\n  \"variables\": {\n    \"OTP\": \"123456\",\n    \"EXPIRY\": \"10\"\n  },\n  \"priority\": \"HIGH\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/notifications/send",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications", "send"]
+            },
+            "description": "Send SMS notification using template. Requires authentication."
+          }
+        },
+        {
+          "name": "Send Email Notification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateId\": \"welcome-email\",\n  \"type\": \"EMAIL\",\n  \"recipients\": [\n    {\n      \"email\": \"user@example.com\"\n    }\n  ],\n  \"variables\": {\n    \"USERNAME\": \"John Doe\",\n    \"ACCOUNT_TYPE\": \"Premium\"\n  },\n  \"priority\": \"NORMAL\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/notifications/send",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications", "send"]
+            },
+            "description": "Send email notification using template. Requires authentication."
+          }
+        },
+        {
+          "name": "Get Notification History",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/history?type=SMS&limit=20&offset=0",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications", "history"],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "SMS"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "Get notification delivery history with filtering. Requires authentication."
+          }
+        },
+        {
+          "name": "Get Notification Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/notif_123abc456def/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications", "notif_123abc456def", "status"]
+            },
+            "description": "Get delivery status for specific notification. Requires authentication."
+          }
+        },
+        {
+          "name": "Get Notification Analytics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/analytics?timeRange=7d&type=SMS",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications", "analytics"],
+              "query": [
+                {
+                  "key": "timeRange",
+                  "value": "7d"
+                },
+                {
+                  "key": "type",
+                  "value": "SMS"
+                }
+              ]
+            },
+            "description": "Get comprehensive notification analytics. Requires authentication."
+          }
+        },
+        {
+          "name": "Get User Preferences",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/preferences",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications", "preferences"]
+            },
+            "description": "Get user notification preferences. Requires authentication."
+          }
+        },
+        {
+          "name": "Update User Preferences",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"channels\": {\n    \"sms\": true,\n    \"email\": true,\n    \"push\": false,\n    \"inApp\": true\n  },\n  \"categories\": {\n    \"authentication\": true,\n    \"marketing\": false,\n    \"transactional\": true,\n    \"system\": true\n  },\n  \"timing\": {\n    \"quietHoursEnabled\": true,\n    \"quietHoursStart\": \"22:00\",\n    \"quietHoursEnd\": \"08:00\",\n    \"timezone\": \"Asia/Kolkata\"\n  },\n  \"contacts\": {\n    \"preferredPhone\": \"{{mobileNumber}}\",\n    \"preferredEmail\": \"user@example.com\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/notifications/preferences",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications", "preferences"]
+            },
+            "description": "Update user notification preferences. Requires authentication."
+          }
+        },
+        {
+          "name": "Notification Health Check",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications", "health"]
+            },
+            "description": "Check notification service health status."
+          }
+        }
+      ]
+    },
+    {
+      "name": "📝 Templates",
+      "item": [
+        {
+          "name": "Create SMS Template",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"OTP Verification SMS\",\n  \"type\": \"SMS\",\n  \"category\": \"AUTHENTICATION\",\n  \"content\": \"Your verification code is {{OTP}}. Valid for {{EXPIRY}} minutes. Don't share this code with anyone.\",\n  \"variables\": [\"OTP\", \"EXPIRY\"],\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/notifications/templates",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications", "templates"]
+            },
+            "description": "Create new SMS notification template. Requires authentication."
+          }
+        },
+        {
+          "name": "Create Email Template",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Welcome Email\",\n  \"type\": \"EMAIL\",\n  \"category\": \"TRANSACTIONAL\",\n  \"content\": \"Welcome to Skira, {{USERNAME}}! Your {{ACCOUNT_TYPE}} account has been successfully created.\",\n  \"variables\": [\"USERNAME\", \"ACCOUNT_TYPE\"],\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/notifications/templates",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications", "templates"]
+            },
+            "description": "Create new email notification template. Requires authentication."
+          }
+        },
+        {
+          "name": "Get All Templates",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/templates?type=SMS&category=AUTHENTICATION&limit=20&offset=0",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications", "templates"],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "SMS"
+                },
+                {
+                  "key": "category",
+                  "value": "AUTHENTICATION"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "Get notification templates with filtering. Requires authentication."
+          }
+        }
+      ]
+    },
+    {
+      "name": "🛡️ Security (Admin)",
+      "item": [
+        {
+          "name": "Get Security Events",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/security/events?type=failed_login&severity=high&limit=20&offset=0",
+              "host": ["{{baseUrl}}"],
+              "path": ["security", "events"],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "failed_login"
+                },
+                {
+                  "key": "severity",
+                  "value": "high"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "Get security events and incidents. Requires admin authentication."
+          }
+        },
+        {
+          "name": "Get Security Analytics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/security/analytics?timeRange=24h&includeGeo=true",
+              "host": ["{{baseUrl}}"],
+              "path": ["security", "analytics"],
+              "query": [
+                {
+                  "key": "timeRange",
+                  "value": "24h"
+                },
+                {
+                  "key": "includeGeo",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Get comprehensive security analytics. Requires admin authentication."
+          }
+        },
+        {
+          "name": "Get Blocked IPs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/security/blocked-ips?reason=failed_auth&isActive=true",
+              "host": ["{{baseUrl}}"],
+              "path": ["security", "blocked-ips"],
+              "query": [
+                {
+                  "key": "reason",
+                  "value": "failed_auth"
+                },
+                {
+                  "key": "isActive",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Get list of blocked IP addresses. Requires admin authentication."
+          }
+        },
+        {
+          "name": "Block IP Address",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ip\": \"192.168.1.100\",\n  \"reason\": \"suspicious_activity\",\n  \"duration\": 1440,\n  \"note\": \"Multiple failed authentication attempts detected\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/security/block-ip",
+              "host": ["{{baseUrl}}"],
+              "path": ["security", "block-ip"]
+            },
+            "description": "Block an IP address for security reasons. Requires admin authentication."
+          }
+        },
+        {
+          "name": "Unblock IP Address",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ip\": \"192.168.1.100\",\n  \"reason\": \"False positive - legitimate user confirmed\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/security/unblock-ip",
+              "host": ["{{baseUrl}}"],
+              "path": ["security", "unblock-ip"]
+            },
+            "description": "Unblock a previously blocked IP address. Requires admin authentication."
+          }
+        },
+        {
+          "name": "Security Health Check",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/security/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["security", "health"]
+            },
+            "description": "Check security service health status."
+          }
+        }
+      ]
+    },
+    {
+      "name": "🏥 System Health",
+      "item": [
+        {
+          "name": "API Root",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": ["{{baseUrl}}"],
+              "path": [""]
+            },
+            "description": "Get API information and available endpoints."
+          }
+        },
+        {
+          "name": "Global Health Check",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/health",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3000",
+              "path": ["health"]
+            },
+            "description": "Global application health check endpoint."
+          }
+        }
+      ]
+    },
+    {
+      "name": "� Enhanced Authentication & Session Management",
+      "description": "Multi-device support and advanced session management features",
+      "item": [
+        {
+          "name": "👥 Session Management",
+          "item": [
+            {
+              "name": "Get Active Sessions",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/sessions",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["auth", "sessions"]
+                },
+                "description": "Retrieve all active sessions for the authenticated user"
+              },
+              "response": [
+                {
+                  "name": "Success Response",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/auth/sessions",
+                      "host": ["{{baseUrl}}"],
+                      "path": ["auth", "sessions"]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "body": "{\n  \"success\": true,\n  \"message\": \"Sessions retrieved successfully\",\n  \"data\": [\n    {\n      \"id\": \"session_123\",\n      \"deviceId\": \"device_456\",\n      \"ipAddress\": \"192.168.1.100\",\n      \"userAgent\": \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36\",\n      \"createdAt\": \"2024-01-15T10:30:00.000Z\",\n      \"lastActivity\": \"2024-01-15T15:45:00.000Z\",\n      \"isActive\": true\n    }\n  ]\n}"
+                }
+              ]
+            },
+            {
+              "name": "Revoke Specific Session",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/sessions/{{sessionId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["auth", "sessions", "{{sessionId}}"]
+                },
+                "description": "Revoke access from a specific session by session ID"
+              },
+              "response": [
+                {
+                  "name": "Success Response",
+                  "originalRequest": {
+                    "method": "DELETE",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/auth/sessions/session_123",
+                      "host": ["{{baseUrl}}"],
+                      "path": ["auth", "sessions", "session_123"]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "body": "{\n  \"success\": true,\n  \"message\": \"Session revoked successfully\"\n}"
+                }
+              ]
+            },
+            {
+              "name": "Revoke All Other Sessions",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-session-id",
+                    "value": "{{currentSessionId}}",
+                    "description": "Current session ID to preserve"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/sessions/revoke-all",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["auth", "sessions", "revoke-all"]
+                },
+                "description": "Revoke all sessions except the current one"
+              },
+              "response": [
+                {
+                  "name": "Success Response",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "x-session-id",
+                        "value": "current_session_123"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/auth/sessions/revoke-all",
+                      "host": ["{{baseUrl}}"],
+                      "path": ["auth", "sessions", "revoke-all"]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "body": "{\n  \"success\": true,\n  \"message\": \"All other sessions revoked successfully\",\n  \"data\": {\n    \"revokedCount\": 3\n  }\n}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "📱 Device Management",
+          "item": [
+            {
+              "name": "Get User Devices",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/devices",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["auth", "devices"]
+                },
+                "description": "Retrieve all devices associated with the authenticated user"
+              },
+              "response": [
+                {
+                  "name": "Success Response",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/auth/devices",
+                      "host": ["{{baseUrl}}"],
+                      "path": ["auth", "devices"]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "body": "{\n  \"success\": true,\n  \"message\": \"Devices retrieved successfully\",\n  \"data\": [\n    {\n      \"id\": \"device_456\",\n      \"deviceName\": \"John's iPhone\",\n      \"deviceType\": \"MOBILE\",\n      \"browser\": \"Safari\",\n      \"os\": \"iOS 17.2\",\n      \"ipAddress\": \"192.168.1.100\",\n      \"lastSeen\": \"2024-01-15T15:45:00.000Z\",\n      \"isTrusted\": true,\n      \"isActive\": true\n    },\n    {\n      \"id\": \"device_789\",\n      \"deviceName\": \"Windows Desktop\",\n      \"deviceType\": \"DESKTOP\",\n      \"browser\": \"Chrome\",\n      \"os\": \"Windows 11\",\n      \"ipAddress\": \"192.168.1.101\",\n      \"lastSeen\": \"2024-01-15T14:30:00.000Z\",\n      \"isTrusted\": false,\n      \"isActive\": true\n    }\n  ]\n}"
+                }
+              ]
+            },
+            {
+              "name": "Trust Device",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/devices/{{deviceId}}/trust",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["auth", "devices", "{{deviceId}}", "trust"]
+                },
+                "description": "Mark a device as trusted"
+              },
+              "response": [
+                {
+                  "name": "Success Response",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/auth/devices/device_789/trust",
+                      "host": ["{{baseUrl}}"],
+                      "path": ["auth", "devices", "device_789", "trust"]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "body": "{\n  \"success\": true,\n  \"message\": \"Device trusted successfully\"\n}"
+                }
+              ]
+            },
+            {
+              "name": "Remove Device",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/devices/{{deviceId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["auth", "devices", "{{deviceId}}"]
+                },
+                "description": "Remove a device and revoke all its sessions"
+              },
+              "response": [
+                {
+                  "name": "Success Response",
+                  "originalRequest": {
+                    "method": "DELETE",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/auth/devices/device_789",
+                      "host": ["{{baseUrl}}"],
+                      "path": ["auth", "devices", "device_789"]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "body": "{\n  \"success\": true,\n  \"message\": \"Device removed successfully\"\n}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "🔒 Security Features",
+          "item": [
+            {
+              "name": "Security Check",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/security/check",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["auth", "security", "check"]
+                },
+                "description": "Check for suspicious activity in current login attempt"
+              },
+              "response": [
+                {
+                  "name": "Success Response",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/auth/security/check",
+                      "host": ["{{baseUrl}}"],
+                      "path": ["auth", "security", "check"]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "body": "{\n  \"success\": true,\n  \"message\": \"Security check completed\",\n  \"data\": {\n    \"isSuspicious\": false,\n    \"reasons\": [],\n    \"deviceFingerprint\": \"fp_abc123def456\"\n  }\n}"
+                }
+              ]
+            },
+            {
+              "name": "Security Statistics",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/security/stats",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["auth", "security", "stats"]
+                },
+                "description": "Get security statistics for the authenticated user"
+              },
+              "response": [
+                {
+                  "name": "Success Response",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/auth/security/stats",
+                      "host": ["{{baseUrl}}"],
+                      "path": ["auth", "security", "stats"]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "body": "{\n  \"success\": true,\n  \"message\": \"Security statistics retrieved successfully\",\n  \"data\": {\n    \"totalDevices\": 5,\n    \"trustedDevices\": 3,\n    \"activeSessions\": 2,\n    \"suspiciousLogins\": 0\n  }\n}"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "�💳 Enterprise Payments (External Collection)",
+      "description": "Enterprise payment system endpoints with multi-provider support. This collection is available as a separate Postman collection file: postman_collections/enterprise-payment-system.json",
+      "item": [
+        {
+          "name": "📋 Collection Information",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": ["{{baseUrl}}"],
+              "path": [""]
+            },
+            "description": "The Enterprise Payment System API collection is available as a separate file: 'postman_collections/enterprise-payment-system.json'\n\nThis collection includes:\n- ✅ Payment provider configuration (Razorpay, Stripe, PayPal)\n- ✅ Subscription lifecycle management\n- ✅ Payment analytics and monitoring\n- ✅ Webhook processing\n- ✅ Health checks and validation\n- ✅ Comprehensive test scripts\n\nTo use:\n1. Import the enterprise-payment-system.json file into Postman\n2. Set up environment variables for your payment providers\n3. Run the authentication flow from this main collection\n4. Use the auth token in the enterprise payment collection\n\nEnvironment Variables Required:\n- authToken: JWT token from authentication\n- organizationId: Your organization ID\n- razorpayKeyId: Razorpay API key\n- razorpayKeySecret: Razorpay secret\n- razorpayWebhookSecret: Razorpay webhook secret"
+          }
+        }
+      ]
+    }
+  ]
+}

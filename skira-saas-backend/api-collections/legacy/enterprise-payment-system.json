@@ -1,0 +1,669 @@
+{
+  "info": {
+    "name": "Enterprise Payment System API",
+    "description": "Comprehensive API collection for the enterprise payment system with Razorpay, Stripe, and PayPal support",
+    "version": "1.0.0",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{authToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Auto-set organization ID if not set",
+          "if (!pm.environment.get('organizationId')) {",
+          "    pm.environment.set('organizationId', 'org_12345678');",
+          "}",
+          "",
+          "// Set base URL if not set",
+          "if (!pm.environment.get('baseUrl')) {",
+          "    pm.environment.set('baseUrl', 'http://localhost:3000');",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "organizationId",
+      "value": "org_12345678",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Login (Get Auth Token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const responseJson = pm.response.json();",
+                  "",
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (responseJson.success && responseJson.data.token) {",
+                  "    pm.environment.set('authToken', responseJson.data.token);",
+                  "    pm.test('Auth token extracted', function () {",
+                  "        pm.expect(responseJson.data.token).to.be.a('string');",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@enterprise.com\",\n  \"password\": \"your_password\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Enterprise Payments",
+      "item": [
+        {
+          "name": "Provider Configuration",
+          "item": [
+            {
+              "name": "Get Payment Configuration",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const responseJson = pm.response.json();",
+                      "",
+                      "pm.test('Status code is 200', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Response has providers array', function () {",
+                      "    pm.expect(responseJson.data).to.have.property('providers');",
+                      "    pm.expect(responseJson.data.providers).to.be.an('array');",
+                      "});",
+                      "",
+                      "if (responseJson.data.primaryProvider) {",
+                      "    pm.environment.set('primaryProvider', responseJson.data.primaryProvider.name);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/enterprise/payments/config?organizationId={{organizationId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "enterprise", "payments", "config"],
+                  "query": [
+                    {
+                      "key": "organizationId",
+                      "value": "{{organizationId}}"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Setup Razorpay Provider",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 200', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Provider configured successfully', function () {",
+                      "    const responseJson = pm.response.json();",
+                      "    pm.expect(responseJson.success).to.be.true;",
+                      "    pm.expect(responseJson.message).to.include('configured successfully');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"organizationId\": \"{{organizationId}}\",\n  \"provider\": \"razorpay\",\n  \"config\": {\n    \"keyId\": \"{{razorpayKeyId}}\",\n    \"keySecret\": \"{{razorpayKeySecret}}\",\n    \"webhookSecret\": \"{{razorpayWebhookSecret}}\"\n  }\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/enterprise/payments/setup",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "enterprise", "payments", "setup"]
+                }
+              }
+            },
+            {
+              "name": "Get Supported Providers",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 200', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Has providers array', function () {",
+                      "    const responseJson = pm.response.json();",
+                      "    pm.expect(responseJson.data.providers).to.be.an('array');",
+                      "    pm.expect(responseJson.data.providers.length).to.be.greaterThan(0);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/enterprise/payments/providers",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "enterprise", "payments", "providers"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Subscription Management",
+          "item": [
+            {
+              "name": "Create Enterprise Subscription",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const responseJson = pm.response.json();",
+                      "",
+                      "pm.test('Status code is 201', function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "",
+                      "pm.test('Subscription created successfully', function () {",
+                      "    pm.expect(responseJson.success).to.be.true;",
+                      "    pm.expect(responseJson.data).to.have.property('subscription');",
+                      "});",
+                      "",
+                      "if (responseJson.data && responseJson.data.subscription) {",
+                      "    pm.environment.set('subscriptionId', responseJson.data.subscription.id);",
+                      "    pm.environment.set('customerId', responseJson.data.subscription.customerId);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"organizationId\": \"{{organizationId}}\",\n  \"planId\": \"plan_enterprise_pro\",\n  \"customerData\": {\n    \"name\": \"John Doe\",\n    \"email\": \"john.doe@enterprise.com\",\n    \"phone\": \"+919876543210\",\n    \"address\": {\n      \"line1\": \"123 Business Street\",\n      \"city\": \"Mumbai\",\n      \"state\": \"Maharashtra\",\n      \"postal_code\": \"400001\",\n      \"country\": \"IN\"\n    }\n  }\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/enterprise/payments/subscriptions",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "enterprise", "payments", "subscriptions"]
+                }
+              }
+            },
+            {
+              "name": "Update Subscription",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 200', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Subscription updated successfully', function () {",
+                      "    const responseJson = pm.response.json();",
+                      "    pm.expect(responseJson.success).to.be.true;",
+                      "    pm.expect(responseJson.message).to.include('updated successfully');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"organizationId\": \"{{organizationId}}\",\n  \"planId\": \"plan_enterprise_premium\",\n  \"metadata\": {\n    \"upgradeReason\": \"Customer requested more features\"\n  }\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/enterprise/payments/subscriptions/{{subscriptionId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "enterprise", "payments", "subscriptions", "{{subscriptionId}}"]
+                }
+              }
+            },
+            {
+              "name": "Cancel Subscription",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 200', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Subscription cancelled successfully', function () {",
+                      "    const responseJson = pm.response.json();",
+                      "    pm.expect(responseJson.success).to.be.true;",
+                      "    pm.expect(responseJson.message).to.include('canceled');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"organizationId\": \"{{organizationId}}\",\n  \"cancelAtPeriodEnd\": true,\n  \"reason\": \"Customer downgrading to free plan\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/enterprise/payments/subscriptions/{{subscriptionId}}/cancel",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "enterprise", "payments", "subscriptions", "{{subscriptionId}}", "cancel"]
+                }
+              }
+            },
+            {
+              "name": "Migrate Legacy Subscription",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 200', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Subscription migrated successfully', function () {",
+                      "    const responseJson = pm.response.json();",
+                      "    pm.expect(responseJson.success).to.be.true;",
+                      "    pm.expect(responseJson.message).to.include('migrated successfully');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/enterprise/payments/migrate/{{legacySubscriptionId}}?organizationId={{organizationId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "enterprise", "payments", "migrate", "{{legacySubscriptionId}}"],
+                  "query": [
+                    {
+                      "key": "organizationId",
+                      "value": "{{organizationId}}"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Analytics & Monitoring",
+          "item": [
+            {
+              "name": "Get Payment Analytics",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 200', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Analytics data structure is correct', function () {",
+                      "    const responseJson = pm.response.json();",
+                      "    pm.expect(responseJson.data).to.have.property('totalSubscriptions');",
+                      "    pm.expect(responseJson.data).to.have.property('activeSubscriptions');",
+                      "    pm.expect(responseJson.data).to.have.property('totalRevenue');",
+                      "    pm.expect(responseJson.data).to.have.property('monthlyRecurringRevenue');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/enterprise/payments/analytics?organizationId={{organizationId}}&startDate=2025-01-01T00:00:00Z&endDate=2025-01-31T23:59:59Z&provider=razorpay",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "enterprise", "payments", "analytics"],
+                  "query": [
+                    {
+                      "key": "organizationId",
+                      "value": "{{organizationId}}"
+                    },
+                    {
+                      "key": "startDate",
+                      "value": "2025-01-01T00:00:00Z"
+                    },
+                    {
+                      "key": "endDate",
+                      "value": "2025-01-31T23:59:59Z"
+                    },
+                    {
+                      "key": "provider",
+                      "value": "razorpay"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Get Provider Health Status",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 200', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Health status structure is correct', function () {",
+                      "    const responseJson = pm.response.json();",
+                      "    pm.expect(responseJson.data).to.have.property('overallHealth');",
+                      "    pm.expect(responseJson.data).to.have.property('providers');",
+                      "    pm.expect(responseJson.data.providers).to.be.an('array');",
+                      "});",
+                      "",
+                      "pm.test('At least one provider is healthy', function () {",
+                      "    const responseJson = pm.response.json();",
+                      "    const healthyProviders = responseJson.data.providers.filter(",
+                      "        provider => provider.health.status === 'healthy'",
+                      "    );",
+                      "    pm.expect(healthyProviders.length).to.be.greaterThan(0);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/enterprise/payments/health",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "enterprise", "payments", "health"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Webhook Processing",
+          "item": [
+            {
+              "name": "Razorpay Webhook - Subscription Charged",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 200', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Webhook processed successfully', function () {",
+                      "    const responseJson = pm.response.json();",
+                      "    pm.expect(responseJson.success).to.be.true;",
+                      "    pm.expect(responseJson.message).to.include('processed successfully');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-razorpay-signature",
+                    "value": "{{razorpayWebhookSignature}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"event\": \"subscription.charged\",\n  \"account_id\": \"acc_test123\",\n  \"payload\": {\n    \"subscription\": {\n      \"entity\": {\n        \"id\": \"sub_1234567890\",\n        \"status\": \"active\",\n        \"customer_id\": \"cust_1234567890\",\n        \"plan_id\": \"plan_1234567890\",\n        \"current_start\": 1705234200,\n        \"current_end\": 1707826200,\n        \"charge_at\": 1707826200,\n        \"start_at\": 1705234200,\n        \"end_at\": null,\n        \"auth_attempts\": 0,\n        \"total_count\": 6,\n        \"paid_count\": 1,\n        \"remaining_count\": 5,\n        \"short_url\": \"https://rzp.io/i/subscription\",\n        \"has_scheduled_changes\": false,\n        \"change_scheduled_at\": null,\n        \"source\": \"api\",\n        \"offer_id\": null,\n        \"created_at\": 1705234200\n      }\n    },\n    \"payment\": {\n      \"entity\": {\n        \"id\": \"pay_1234567890\",\n        \"amount\": 99900,\n        \"currency\": \"INR\",\n        \"status\": \"captured\",\n        \"order_id\": \"order_1234567890\",\n        \"invoice_id\": \"inv_1234567890\",\n        \"international\": false,\n        \"method\": \"card\",\n        \"amount_refunded\": 0,\n        \"refund_status\": null,\n        \"captured\": true,\n        \"description\": \"Enterprise Pro Plan\",\n        \"card_id\": \"card_1234567890\",\n        \"bank\": null,\n        \"wallet\": null,\n        \"vpa\": null,\n        \"email\": \"john.doe@enterprise.com\",\n        \"contact\": \"+919876543210\",\n        \"fee\": 2376,\n        \"tax\": 362,\n        \"error_code\": null,\n        \"error_description\": null,\n        \"error_source\": null,\n        \"error_step\": null,\n        \"error_reason\": null,\n        \"created_at\": 1705234200\n      }\n    }\n  },\n  \"created_at\": 1705234200\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/enterprise/payments/webhook/razorpay",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "enterprise", "payments", "webhook", "razorpay"]
+                }
+              }
+            },
+            {
+              "name": "Razorpay Webhook - Subscription Cancelled",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 200', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Webhook processed successfully', function () {",
+                      "    const responseJson = pm.response.json();",
+                      "    pm.expect(responseJson.success).to.be.true;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-razorpay-signature",
+                    "value": "{{razorpayWebhookSignature}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"event\": \"subscription.cancelled\",\n  \"account_id\": \"acc_test123\",\n  \"payload\": {\n    \"subscription\": {\n      \"entity\": {\n        \"id\": \"sub_1234567890\",\n        \"status\": \"cancelled\",\n        \"customer_id\": \"cust_1234567890\",\n        \"plan_id\": \"plan_1234567890\",\n        \"current_start\": 1705234200,\n        \"current_end\": 1707826200,\n        \"ended_at\": 1705320600,\n        \"quantity\": 1,\n        \"notes\": {\n          \"cancellation_reason\": \"Customer request\"\n        },\n        \"charge_at\": 1707826200,\n        \"start_at\": 1705234200,\n        \"end_at\": null,\n        \"auth_attempts\": 0,\n        \"total_count\": 6,\n        \"paid_count\": 1,\n        \"remaining_count\": 5,\n        \"short_url\": \"https://rzp.io/i/subscription\",\n        \"has_scheduled_changes\": false,\n        \"change_scheduled_at\": null,\n        \"source\": \"api\",\n        \"offer_id\": null,\n        \"created_at\": 1705234200\n      }\n    }\n  },\n  \"created_at\": 1705320600\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/enterprise/payments/webhook/razorpay",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "enterprise", "payments", "webhook", "razorpay"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Testing & Validation",
+          "item": [
+            {
+              "name": "Test Payment Provider Health",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 200', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('All providers are healthy', function () {",
+                      "    const responseJson = pm.response.json();",
+                      "    pm.expect(responseJson.data.overallHealth).to.be.oneOf(['healthy', 'degraded']);",
+                      "    ",
+                      "    responseJson.data.providers.forEach((provider, index) => {",
+                      "        pm.expect(provider.health).to.have.property('status');",
+                      "        pm.expect(provider.health).to.have.property('responseTime');",
+                      "        pm.expect(provider.health).to.have.property('lastChecked');",
+                      "    });",
+                      "});",
+                      "",
+                      "pm.test('Response time is reasonable', function () {",
+                      "    const responseJson = pm.response.json();",
+                      "    const activeProviders = responseJson.data.providers.filter(",
+                      "        provider => provider.health.status === 'healthy'",
+                      "    );",
+                      "    ",
+                      "    activeProviders.forEach(provider => {",
+                      "        pm.expect(provider.health.responseTime).to.be.below(5000);",
+                      "    });",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/enterprise/payments/health",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "enterprise", "payments", "health"]
+                }
+              }
+            },
+            {
+              "name": "Validate Configuration",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 200', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Has valid payment configuration', function () {",
+                      "    const responseJson = pm.response.json();",
+                      "    pm.expect(responseJson.success).to.be.true;",
+                      "    pm.expect(responseJson.data).to.have.property('providers');",
+                      "    pm.expect(responseJson.data).to.have.property('primaryProvider');",
+                      "});",
+                      "",
+                      "pm.test('Primary provider is configured', function () {",
+                      "    const responseJson = pm.response.json();",
+                      "    if (responseJson.data.primaryProvider) {",
+                      "        pm.expect(responseJson.data.primaryProvider).to.have.property('name');",
+                      "        pm.expect(responseJson.data.primaryProvider).to.have.property('isActive');",
+                      "        pm.expect(responseJson.data.primaryProvider.isActive).to.be.true;",
+                      "    }",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/enterprise/payments/config?organizationId={{organizationId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "enterprise", "payments", "config"],
+                  "query": [
+                    {
+                      "key": "organizationId",
+                      "value": "{{organizationId}}"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

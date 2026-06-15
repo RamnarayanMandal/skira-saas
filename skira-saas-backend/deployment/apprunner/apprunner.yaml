@@ -1,0 +1,33 @@
+version: 1.0
+runtime: docker
+build:
+  commands:
+    build:
+      - echo "Using pre-built ECR image"
+run:
+  runtime-version: latest
+  command: bun run src/index.ts
+  network:
+    port: 3000
+    env: PORT
+  env:
+    - name: NODE_ENV
+      value: production
+    - name: PORT
+      value: "3000"
+    - name: DATABASE_URL
+      value: ${{secrets.DATABASE_URL}}
+    - name: JWT_SECRET
+      value: ${{secrets.JWT_SECRET}}
+    - name: MSG91_AUTH_KEY
+      value: ${{secrets.MSG91_AUTH_KEY}}
+    - name: MSG91_TEMPLATE_ID
+      value: ${{secrets.MSG91_TEMPLATE_ID}}
+    - name: RAZORPAY_KEY_ID
+      value: ${{secrets.RAZORPAY_KEY_ID}}
+    - name: RAZORPAY_KEY_SECRET
+      value: ${{secrets.RAZORPAY_KEY_SECRET}}
+    - name: CORS_ORIGIN
+      value: https://devapiaas.skaira.tech
+    - name: BUN_ENV
+      value: production

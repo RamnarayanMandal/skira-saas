@@ -1,0 +1,1124 @@
+{
+  "info": {
+    "name": "Skira Enterprise Backend API - Complete Collection",
+    "description": "Comprehensive API collection for Skira Enterprise Backend with all endpoints including Authentication, Organizations, API Keys, Notifications, Security, Analytics, Workflows, and Health Monitoring",
+    "version": "3.0.0",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string",
+      "description": "Base URL for the API server"
+    },
+    {
+      "key": "apiBaseUrl",
+      "value": "http://localhost:3000/api/v1",
+      "type": "string",
+      "description": "API version 1 base URL"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string",
+      "description": "JWT access token for authenticated requests"
+    },
+    {
+      "key": "refreshToken",
+      "value": "",
+      "type": "string",
+      "description": "JWT refresh token"
+    },
+    {
+      "key": "apiKey",
+      "value": "",
+      "type": "string",
+      "description": "API key for API key authentication"
+    },
+    {
+      "key": "organizationId",
+      "value": "",
+      "type": "string",
+      "description": "Current organization ID"
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "string",
+      "description": "Current user ID"
+    },
+    {
+      "key": "mobileNumber",
+      "value": "+1234567890",
+      "type": "string",
+      "description": "Mobile number for testing"
+    },
+    {
+      "key": "otpCode",
+      "value": "123456",
+      "type": "string",
+      "description": "OTP code for testing"
+    }
+  ],
+  "item": [
+    {
+      "name": "🏥 System Health & Monitoring",
+      "description": "Enterprise-grade health monitoring endpoints for production readiness",
+      "item": [
+        {
+          "name": "Basic Health Check",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            },
+            "description": "Basic health check endpoint - returns simple status for load balancers"
+          }
+        },
+        {
+          "name": "Readiness Probe (Kubernetes)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health/ready",
+              "host": ["{{baseUrl}}"],
+              "path": ["health", "ready"]
+            },
+            "description": "Kubernetes readiness probe - checks if service is ready to handle requests"
+          }
+        },
+        {
+          "name": "Liveness Probe (Kubernetes)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health/live",
+              "host": ["{{baseUrl}}"],
+              "path": ["health", "live"]
+            },
+            "description": "Kubernetes liveness probe - checks if service is alive and should not be restarted"
+          }
+        },
+        {
+          "name": "Detailed Health Status",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health/detailed",
+              "host": ["{{baseUrl}}"],
+              "path": ["health", "detailed"]
+            },
+            "description": "Comprehensive health check with database, memory, and service status"
+          }
+        },
+        {
+          "name": "Performance Metrics",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health/metrics",
+              "host": ["{{baseUrl}}"],
+              "path": ["health", "metrics"]
+            },
+            "description": "Performance metrics including response times, memory usage, and system stats"
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔑 Authentication & OTP",
+      "description": "User authentication with OTP verification and JWT token management",
+      "item": [
+        {
+          "name": "Generate OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Test for successful OTP generation",
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response has success flag', function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.eql(true);",
+                  "});",
+                  "",
+                  "pm.test('Response contains OTP reference', function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data).to.have.property('otpReference');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mobileNumber\": \"{{mobileNumber}}\"\n}"
+            },
+            "url": {
+              "raw": "{{apiBaseUrl}}/auth/generate-otp",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["auth", "generate-otp"]
+            },
+            "description": "Generate OTP for mobile number authentication"
+          }
+        },
+        {
+          "name": "Verify OTP & Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Test for successful login",
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "// Extract and store tokens",
+                  "if (pm.response.code === 200) {",
+                  "    const jsonData = pm.response.json();",
+                  "    if (jsonData.data && jsonData.data.accessToken) {",
+                  "        pm.collectionVariables.set('accessToken', jsonData.data.accessToken);",
+                  "        pm.collectionVariables.set('refreshToken', jsonData.data.refreshToken);",
+                  "        pm.collectionVariables.set('userId', jsonData.data.user.id);",
+                  "        console.log('Tokens stored successfully');",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mobileNumber\": \"{{mobileNumber}}\",\n  \"otpCode\": \"{{otpCode}}\"\n}"
+            },
+            "url": {
+              "raw": "{{apiBaseUrl}}/auth/verify-otp",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["auth", "verify-otp"]
+            },
+            "description": "Verify OTP and receive JWT tokens"
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{refreshToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{apiBaseUrl}}/auth/refresh",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["auth", "refresh"]
+            },
+            "description": "Refresh access token using refresh token"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{apiBaseUrl}}/auth/logout",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["auth", "logout"]
+            },
+            "description": "Logout user and invalidate tokens"
+          }
+        }
+      ]
+    },
+    {
+      "name": "🏢 Organizations",
+      "description": "Multi-tenant organization management for enterprise features",
+      "item": [
+        {
+          "name": "Create Organization",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const jsonData = pm.response.json();",
+                  "    if (jsonData.data && jsonData.data.id) {",
+                  "        pm.collectionVariables.set('organizationId', jsonData.data.id);",
+                  "        console.log('Organization ID stored:', jsonData.data.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Organization\",\n  \"description\": \"A test organization for API integration\",\n  \"website\": \"https://test-org.com\",\n  \"industry\": \"Technology\",\n  \"contactEmail\": \"contact@test-org.com\"\n}"
+            },
+            "url": {
+              "raw": "{{apiBaseUrl}}/organizations",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["organizations"]
+            },
+            "description": "Create a new organization"
+          }
+        },
+        {
+          "name": "Get Organizations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiBaseUrl}}/organizations?page=1&limit=10",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["organizations"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Get list of organizations with pagination"
+          }
+        },
+        {
+          "name": "Get Organization by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiBaseUrl}}/organizations/{{organizationId}}",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["organizations", "{{organizationId}}"]
+            },
+            "description": "Get specific organization details"
+          }
+        },
+        {
+          "name": "Update Organization",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Test Organization\",\n  \"description\": \"Updated description for test organization\",\n  \"website\": \"https://updated-test-org.com\"\n}"
+            },
+            "url": {
+              "raw": "{{apiBaseUrl}}/organizations/{{organizationId}}",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["organizations", "{{organizationId}}"]
+            },
+            "description": "Update organization details"
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔐 API Keys",
+      "description": "API key management for programmatic access",
+      "item": [
+        {
+          "name": "Create API Key",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const jsonData = pm.response.json();",
+                  "    if (jsonData.data && jsonData.data.key) {",
+                  "        pm.collectionVariables.set('apiKey', jsonData.data.key);",
+                  "        console.log('API Key stored successfully');",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test API Key\",\n  \"description\": \"API key for testing integration\",\n  \"permissions\": [\"read\", \"write\"],\n  \"expiresAt\": \"2025-12-31T23:59:59.000Z\"\n}"
+            },
+            "url": {
+              "raw": "{{apiBaseUrl}}/api-keys",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["api-keys"]
+            },
+            "description": "Create a new API key"
+          }
+        },
+        {
+          "name": "List API Keys",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiBaseUrl}}/api-keys",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["api-keys"]
+            },
+            "description": "List all API keys for the current user"
+          }
+        },
+        {
+          "name": "Test API Key Authentication",
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-api-key",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{apiKey}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiBaseUrl}}/user/profile",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["user", "profile"]
+            },
+            "description": "Test API key authentication by accessing user profile"
+          }
+        }
+      ]
+    },
+    {
+      "name": "👤 User Management",
+      "description": "User profile and account management",
+      "item": [
+        {
+          "name": "Get User Profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiBaseUrl}}/user/profile",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["user", "profile"]
+            },
+            "description": "Get current user profile information"
+          }
+        },
+        {
+          "name": "Update User Profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"John Doe Updated\",\n  \"email\": \"john.doe.updated@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{apiBaseUrl}}/user/profile",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["user", "profile"]
+            },
+            "description": "Update user profile information"
+          }
+        },
+        {
+          "name": "Get User Settings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiBaseUrl}}/user/settings",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["user", "settings"]
+            },
+            "description": "Get user notification and preference settings"
+          }
+        }
+      ]
+    },
+    {
+      "name": "📧 Notifications",
+      "description": "Multi-channel notification system (SMS, Email, Push)",
+      "item": [
+        {
+          "name": "Send SMS Notification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"SMS\",\n  \"recipient\": \"{{mobileNumber}}\",\n  \"content\": \"Test SMS notification from Skira API\",\n  \"priority\": \"normal\"\n}"
+            },
+            "url": {
+              "raw": "{{apiBaseUrl}}/notifications/send",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["notifications", "send"]
+            },
+            "description": "Send SMS notification to specified mobile number"
+          }
+        },
+        {
+          "name": "Send Email Notification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"EMAIL\",\n  \"recipient\": \"test@example.com\",\n  \"subject\": \"Test Email from Skira API\",\n  \"content\": \"This is a test email notification sent via Skira API\",\n  \"priority\": \"normal\"\n}"
+            },
+            "url": {
+              "raw": "{{apiBaseUrl}}/notifications/send",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["notifications", "send"]
+            },
+            "description": "Send email notification to specified email address"
+          }
+        },
+        {
+          "name": "Get Notification History",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiBaseUrl}}/notifications?page=1&limit=10&type=SMS",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["notifications"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "type",
+                  "value": "SMS"
+                }
+              ]
+            },
+            "description": "Get notification history with filtering and pagination"
+          }
+        },
+        {
+          "name": "Get Notification Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiBaseUrl}}/notifications/status/{{notificationId}}",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["notifications", "status", "{{notificationId}}"]
+            },
+            "description": "Get delivery status of specific notification"
+          }
+        }
+      ]
+    },
+    {
+      "name": "📱 SMS Templates",
+      "description": "SMS template management and messaging",
+      "item": [
+        {
+          "name": "Create SMS Template",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Welcome SMS\",\n  \"content\": \"Welcome {{userName}} to {{organizationName}}! Your account is now active.\",\n  \"category\": \"WELCOME\",\n  \"variables\": [\n    {\n      \"key\": \"userName\",\n      \"type\": \"string\",\n      \"description\": \"User's full name\"\n    },\n    {\n      \"key\": \"organizationName\",\n      \"type\": \"string\",\n      \"description\": \"Organization name\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{apiBaseUrl}}/sms-templates",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["sms-templates"]
+            },
+            "description": "Create a new SMS template with variables"
+          }
+        },
+        {
+          "name": "Send Template SMS",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateName\": \"Welcome SMS\",\n  \"mobile\": \"{{mobileNumber}}\",\n  \"variables\": {\n    \"userName\": \"John Doe\",\n    \"organizationName\": \"Test Organization\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{apiBaseUrl}}/sms-templates/send",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["sms-templates", "send"]
+            },
+            "description": "Send SMS using template with variable substitution"
+          }
+        },
+        {
+          "name": "List SMS Templates",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiBaseUrl}}/sms-templates",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["sms-templates"]
+            },
+            "description": "List all available SMS templates"
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔒 Security & Audit",
+      "description": "Security monitoring, audit logs, and threat detection",
+      "item": [
+        {
+          "name": "Get Security Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiBaseUrl}}/security/dashboard",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["security", "dashboard"]
+            },
+            "description": "Get security dashboard with threat analytics"
+          }
+        },
+        {
+          "name": "Get Audit Logs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiBaseUrl}}/security/audit-logs?page=1&limit=10&severity=high",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["security", "audit-logs"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "severity",
+                  "value": "high"
+                }
+              ]
+            },
+            "description": "Get security audit logs with filtering"
+          }
+        },
+        {
+          "name": "Block IP Address",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ip\": \"192.168.1.100\",\n  \"reason\": \"Suspicious activity detected\",\n  \"duration\": \"24h\"\n}"
+            },
+            "url": {
+              "raw": "{{apiBaseUrl}}/security/block-ip",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["security", "block-ip"]
+            },
+            "description": "Block IP address for security reasons"
+          }
+        },
+        {
+          "name": "Security Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiBaseUrl}}/security/health",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["security", "health"]
+            },
+            "description": "Check security service health status"
+          }
+        }
+      ]
+    },
+    {
+      "name": "📊 Analytics & Metrics",
+      "description": "Usage analytics and real-time metrics",
+      "item": [
+        {
+          "name": "Get Analytics Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiBaseUrl}}/analytics/dashboard",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["analytics", "dashboard"]
+            },
+            "description": "Get analytics dashboard with key metrics"
+          }
+        },
+        {
+          "name": "Get Usage Statistics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiBaseUrl}}/analytics/usage?timeframe=7d",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["analytics", "usage"],
+              "query": [
+                {
+                  "key": "timeframe",
+                  "value": "7d"
+                }
+              ]
+            },
+            "description": "Get usage statistics for specified timeframe"
+          }
+        },
+        {
+          "name": "Get Real-time Metrics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiBaseUrl}}/analytics/realtime",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["analytics", "realtime"]
+            },
+            "description": "Get real-time performance metrics"
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔗 Webhooks",
+      "description": "Webhook management for external integrations",
+      "item": [
+        {
+          "name": "Create Webhook",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://your-app.com/webhooks/skira\",\n  \"events\": [\"notification.sent\", \"user.created\", \"organization.updated\"],\n  \"description\": \"Main webhook for notifications\",\n  \"active\": true\n}"
+            },
+            "url": {
+              "raw": "{{apiBaseUrl}}/webhooks",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["webhooks"]
+            },
+            "description": "Create a new webhook endpoint"
+          }
+        },
+        {
+          "name": "List Webhooks",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiBaseUrl}}/webhooks",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["webhooks"]
+            },
+            "description": "List all configured webhooks"
+          }
+        },
+        {
+          "name": "Test Webhook",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event\": \"test.ping\",\n  \"data\": {\n    \"message\": \"This is a test webhook event\",\n    \"timestamp\": \"2025-08-14T08:30:00Z\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{apiBaseUrl}}/webhooks/{{webhookId}}/test",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["webhooks", "{{webhookId}}", "test"]
+            },
+            "description": "Send test event to webhook endpoint"
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔄 Workflows",
+      "description": "Automation workflows and process management",
+      "item": [
+        {
+          "name": "Create Workflow",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"User Onboarding Workflow\",\n  \"description\": \"Automated workflow for new user onboarding\",\n  \"trigger\": {\n    \"type\": \"event\",\n    \"event\": \"user.created\"\n  },\n  \"steps\": [\n    {\n      \"type\": \"notification\",\n      \"template\": \"welcome_sms\",\n      \"delay\": 0\n    },\n    {\n      \"type\": \"notification\",\n      \"template\": \"setup_guide_email\",\n      \"delay\": 300\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{apiBaseUrl}}/workflows",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["workflows"]
+            },
+            "description": "Create a new automation workflow"
+          }
+        },
+        {
+          "name": "List Workflows",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiBaseUrl}}/workflows",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["workflows"]
+            },
+            "description": "List all configured workflows"
+          }
+        },
+        {
+          "name": "Execute Workflow",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": {\n    \"userId\": \"{{userId}}\",\n    \"organizationId\": \"{{organizationId}}\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{apiBaseUrl}}/workflows/{{workflowId}}/execute",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["workflows", "{{workflowId}}", "execute"]
+            },
+            "description": "Manually execute a workflow with provided data"
+          }
+        }
+      ]
+    },
+    {
+      "name": "💳 Subscriptions & Payments",
+      "description": "Subscription management with Razorpay integration",
+      "item": [
+        {
+          "name": "Get Subscription Plans",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiBaseUrl}}/subscriptions/plans",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["subscriptions", "plans"]
+            },
+            "description": "Get available subscription plans (public endpoint)"
+          }
+        },
+        {
+          "name": "Create Subscription",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"planId\": \"basic_monthly\",\n  \"paymentMethod\": \"razorpay\"\n}"
+            },
+            "url": {
+              "raw": "{{apiBaseUrl}}/subscriptions",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["subscriptions"]
+            },
+            "description": "Create a new subscription"
+          }
+        },
+        {
+          "name": "Get Current Subscription",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiBaseUrl}}/subscriptions/current",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["subscriptions", "current"]
+            },
+            "description": "Get current user's subscription details"
+          }
+        },
+        {
+          "name": "Get Billing History",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiBaseUrl}}/subscriptions/billing-history",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["subscriptions", "billing-history"]
+            },
+            "description": "Get billing history and invoices"
+          }
+        }
+      ]
+    },
+    {
+      "name": "🎯 Developer Onboarding",
+      "description": "Enterprise developer onboarding and setup",
+      "item": [
+        {
+          "name": "Start Onboarding",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"developerInfo\": {\n    \"name\": \"John Developer\",\n    \"email\": \"john@company.com\",\n    \"company\": \"Test Company\",\n    \"role\": \"Backend Developer\"\n  },\n  \"projectInfo\": {\n    \"name\": \"Mobile App Backend\",\n    \"description\": \"Backend for our mobile application\",\n    \"expectedVolume\": \"medium\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{apiBaseUrl}}/onboarding/start",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["onboarding", "start"]
+            },
+            "description": "Start the developer onboarding process"
+          }
+        },
+        {
+          "name": "Get Onboarding Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiBaseUrl}}/onboarding/status",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["onboarding", "status"]
+            },
+            "description": "Get current onboarding progress and next steps"
+          }
+        },
+        {
+          "name": "Complete Setup Step",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"step\": \"api_key_created\",\n  \"data\": {\n    \"apiKeyId\": \"{{apiKey}}\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{apiBaseUrl}}/onboarding/complete-step",
+              "host": ["{{apiBaseUrl}}"],
+              "path": ["onboarding", "complete-step"]
+            },
+            "description": "Mark an onboarding step as completed"
+          }
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Global pre-request script",
+          "console.log('Making request to:', pm.request.url.toString());"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Global test script",
+          "pm.test('Response time is reasonable', function () {",
+          "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+          "});",
+          "",
+          "pm.test('Response is JSON format', function () {",
+          "    pm.response.to.be.json;",
+          "});"
+        ]
+      }
+    }
+  ]
+}

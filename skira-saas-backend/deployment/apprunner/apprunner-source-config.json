@@ -1,0 +1,17 @@
+{
+  "ImageRepository": {
+    "ImageIdentifier": "891377146865.dkr.ecr.ap-south-1.amazonaws.com/skira/sass-webapp:latest",
+    "ImageConfiguration": {
+      "Port": "8080",
+      "RuntimeEnvironmentVariables": {
+        "NODE_ENV": "production",
+        "PORT": "8080"
+      }
+    },
+    "ImageRepositoryType": "ECR"
+  },
+  "AutoDeploymentsEnabled": false,
+  "AuthenticationConfiguration": {
+    "AccessRoleArn": "arn:aws:iam::891377146865:role/service-role/AppRunnerECRAccessRole"
+  }
+}
